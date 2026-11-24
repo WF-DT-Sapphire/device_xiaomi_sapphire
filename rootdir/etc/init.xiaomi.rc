@@ -34,6 +34,14 @@ on init
 # writepid in their own .rc files. Reading init.svc_debug_pid.* from this
 # vendor .rc is blocked by a system/sepolicy neverallow.
 
+# The smb5 time_to_full_now is unusable: 0 s at 98 % while charging at
+# 1 A, and 22 min to an hour at 99 % on other charges. The framework shows
+# it as is whenever it is readable, so hide it from the health HAL (user
+# system, started with class hal at boot); BatteryStats then estimates the
+# time from the measured charge steps.
+on early-boot
+    chmod 0000 /sys/class/power_supply/battery/time_to_full_now
+
 # For the NFC variant (sapphiren)
 on post-fs && property:ro.boot.hwname=sapphiren
     start stflashtool
