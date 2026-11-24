@@ -142,6 +142,8 @@ PRODUCT_PACKAGES += ConnectivityResSapphire
 
 PRODUCT_PACKAGES += SapphireNcmTetheringOverlay
 
+PRODUCT_PACKAGES += RemovePackages
+
 # Bluetooth
 PRODUCT_PACKAGES += \
     android.hardware.bluetooth.audio-impl \
