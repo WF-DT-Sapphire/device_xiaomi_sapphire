@@ -89,7 +89,8 @@ PRODUCT_COPY_FILES += \
     $(AUDIO_HAL_DIR)/configs/common/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
     $(LOCAL_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \
     $(LOCAL_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/audio_policy_configuration.xml \
-    $(LOCAL_PATH)/configs/audio/kvh2xml.xml:$(TARGET_COPY_OUT_VENDOR)/etc/kvh2xml.xml
+    $(LOCAL_PATH)/configs/audio/kvh2xml.xml:$(TARGET_COPY_OUT_VENDOR)/etc/kvh2xml.xml \
+    $(LOCAL_PATH)/configs/audio/init.audio-wait.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.audio-wait.rc
 
 PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
@@ -111,6 +112,8 @@ PRODUCT_PACKAGES += \
 # Boot animation
 TARGET_SCREEN_HEIGHT := 2400
 TARGET_SCREEN_WIDTH := 1080
+PRODUCT_PACKAGES += SapphireNcmTetheringOverlay
+PRODUCT_PACKAGES += ConnectivityResSapphire
 
 PRODUCT_PACKAGES += RemovePackages
 
@@ -221,6 +224,10 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml
+
+# Dolby
+$(call inherit-product, hardware/dolby/dolby.mk)
+PRODUCT_PACKAGES += DolbyManager
 
 # DRM
 PRODUCT_PACKAGES += \
@@ -525,7 +532,9 @@ PRODUCT_PACKAGES += \
     sensors.xiaomi.v2
 
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/sensors/hals.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sensors/hals.conf
+    $(LOCAL_PATH)/configs/sensors/init.sensors-wait.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.sensors-wait.rc \
+    $(LOCAL_PATH)/configs/sensors/vendor.adsp-wait.sh:$(TARGET_COPY_OUT_VENDOR)/bin/vendor.adsp-wait.sh \
+    $(LOCAL_PATH)/configs/sensors/hals.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sensors/hals.conf \
 
 # Sensors
 PRODUCT_PACKAGES += \
@@ -665,3 +674,18 @@ PRODUCT_PACKAGES += \
     firmware_WCNSS_qcom_cfg.ini_symlink \
     firmware_wlanmdsp.mbn_symlink
     
+
+PRODUCT_PACKAGES += Gramophone
+
+PRODUCT_PACKAGES += Thunderbird
+
+PRODUCT_PACKAGES += DAVx5
+
+PRODUCT_PACKAGES += Titanium
+
+PRODUCT_PACKAGES += AuroraStore
+# Touch
+PRODUCT_PACKAGES += \
+    TouchGrip \
+    touch_game_mode
+# Ethernet nao deve assumir usb0 (tethering)
