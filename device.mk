@@ -247,7 +247,6 @@ PRODUCT_COPY_FILES += \
 
 # Dolby
 $(call inherit-product, hardware/dolby/dolby.mk)
-PRODUCT_PACKAGES += DolbyManager
 
 # DRM
 PRODUCT_PACKAGES += \
