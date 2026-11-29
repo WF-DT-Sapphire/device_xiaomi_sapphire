@@ -6,7 +6,7 @@
 on post-fs-data
     mkdir /data/vendor/misc 01771 system system
     mkdir /data/vendor/misc/xiaomi-fp 0770 system system
-    mkdir /persist/xioami-fp 0770 system system
+    mkdir /persist/xiaomi-fp 0770 system system
     mkdir /mnt/vendor/persist/mi_fp 0770 system system
     mkdir /data/vendor/fpc 0770 system system
     mkdir /data/vendor/fpdump 0770 system system
@@ -14,6 +14,25 @@ on post-fs-data
     mkdir /data/vendor/fingerprint 0770 system system
     mkdir /mnt/vendor/persist/goodix 0770 system system
     mkdir /mnt/vendor/persist/fpc 0770 system system
+
+# Audio on the gold cores, as on HyperOS.
+#
+# init.target.rc gives the audio-app cpuset cores 4-7 on boot, but HyperOS
+# creates that cpuset and moves the audio services into it itself; AOSP does
+# neither. Left on the silver cores, the audio HAL's writer and Dolby threads
+# sometimes stall for 6-8 ms, longer than a fast mixer period (5 ms), and the
+# sound crackles in games and when notifications pile up. On the gold cores
+# the longest mix cycle measured was 6 ms with no underruns.
+on init
+    mkdir /dev/cpuset/audio-app
+    copy /dev/cpuset/mems /dev/cpuset/audio-app/mems
+    write /dev/cpuset/audio-app/cpus 4-7
+
+on property:init.svc.audioserver=running
+    write /dev/cpuset/audio-app/cgroup.procs ${init.svc_debug_pid.audioserver}
+
+on property:init.svc.vendor.audio-hal=running
+    write /dev/cpuset/audio-app/cgroup.procs ${init.svc_debug_pid.vendor.audio-hal}
 
 # For the NFC variant (sapphiren)
 on post-fs && property:ro.boot.hwname=sapphiren
@@ -23,6 +42,9 @@ on post-fs && property:ro.boot.hwname=sapphiren
 
 on post-fs-data && property:ro.boot.hwname=sapphiren
     mkdir /data/vendor/nfc 0770 nfc nfc
+
+on boot && property:ro.boot.hwname=sapphiren
+    start vendor.st_nfc_hal_service
 
 # For the non-NFC variant (sapphire)
 on boot && property:ro.boot.hwname=sapphire
@@ -57,6 +79,9 @@ service vendor.st_nfc_hal_service /vendor/bin/hw/android.hardware.nfc@1.2-servic
     class hal
     user nfc
     group nfc
+    interface android.hardware.nfc@1.0::INfc default
+    interface android.hardware.nfc@1.1::INfc default
+    interface android.hardware.nfc@1.2::INfc default
     disabled
 
 service stflashtool /vendor/bin/STFlashTool
@@ -66,6 +91,16 @@ service stflashtool /vendor/bin/STFlashTool
     user nfc
     oneshot
     disabled
+
+service vendor.touch_game_mode /vendor/bin/touch_game_mode
+    class late_start
+    user system
+    group system
+    disabled
+    oneshot
+
+on property:vendor.touch.game_mode=*
+    start vendor.touch_game_mode
 
 service vendor.goodix-events /vendor/bin/init.goodix.events.sh
     class late_start
