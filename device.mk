@@ -675,14 +675,6 @@ PRODUCT_PACKAGES += \
     firmware_wlanmdsp.mbn_symlink
     
 
-PRODUCT_PACKAGES += Gramophone
-
-PRODUCT_PACKAGES += Thunderbird
-
-PRODUCT_PACKAGES += DAVx5
-
-PRODUCT_PACKAGES += Titanium
-
 PRODUCT_PACKAGES += AuroraStore
 # Touch
 PRODUCT_PACKAGES += \
