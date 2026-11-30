@@ -1,0 +1,24 @@
+--- a/quickstep/src/com/android/launcher3/uioverrides/touchcontrollers/TaskViewDismissTouchController.kt
++++ b/quickstep/src/com/android/launcher3/uioverrides/touchcontrollers/TaskViewDismissTouchController.kt
+@@ -179,8 +179,7 @@
+         }
+         val taskBeingDragged =
+             recentsView.taskViews.firstOrNull {
+-                recentsView.isTaskViewVisible(it) && container.dragLayer.isEventOverView(it, ev) &&
+-                        !RecentsLockUtils.isTaskViewLocked(recentsView.context, it)
++                recentsView.isTaskViewVisible(it) && container.dragLayer.isEventOverView(it, ev)
+             }
+                 // If event is not over a taskView, check if it would have been either over the
+                 // currently dismissing task being dragged, or over where the next task will be.
+@@ -207,6 +206,11 @@
+                     }
+                     tempTaskThumbnailBounds.contains(ev.x.toInt(), ev.y.toInt())
+                 }
++        if (taskBeingDragged != null &&
++                RecentsLockUtils.isTaskViewLocked(recentsView.context, taskBeingDragged)) {
++            debugLog(TAG, "Not intercepting touch, locked task.")
++            return false
++        }
+         this.taskBeingDragged = taskBeingDragged
+         if (taskBeingDragged == null) {
+             debugLog(TAG, "Not intercepting touch, null dragged task.")
