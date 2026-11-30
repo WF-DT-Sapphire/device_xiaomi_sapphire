@@ -29,5 +29,8 @@ service vendor.audio-hal /vendor/bin/hw/android.hardware.audio.service
     # setting RLIMIT_RTPRIO allows binder RT priority inheritance
     rlimit rtprio 10 10
     ioprio rt 4
-    task_profiles ProcessCapacityHigh HighPerformance
+    # Pin directly by init: reading init.svc_debug_pid.* from a vendor .rc is
+    # blocked by neverallow. Keep the audio mix on the gold cores (4-7).
+    writepid /dev/cpuset/audio-app/cgroup.procs
+    task_profiles HighPerformance
     onrestart restart audioserver
