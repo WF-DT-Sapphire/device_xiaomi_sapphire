@@ -674,7 +674,6 @@ PRODUCT_PACKAGES += \
     firmware_wlanmdsp.mbn_symlink
     
 
-PRODUCT_PACKAGES += AuroraStore
 # Touch
 PRODUCT_PACKAGES += \
     TouchGrip \
