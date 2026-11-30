@@ -50,6 +50,29 @@ losmg_apply_safetynet() {
     fi
 }
 
+losmg_apply_launcher3_recents() {
+    local top="$1"
+    local dir="$LOSMG_PATCHES_DIR/patches/quickstep"
+    local repo="$top/packages/apps/Launcher3"
+    local p name
+
+    [ -d "$repo" ] || error_exit "repo ausente: $repo"
+
+    for p in "$dir/000_trebuchet_23.2_port.patch" \
+             "$dir/12_lock_swipe_fallback_fix.patch"; do
+        [ -f "$p" ] || error_exit "patch Launcher3 não encontrado: $p"
+        name="$(basename "$p")"
+        if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+            print_header "Launcher3/$name já aplicado, skipping" "#" "$YELLOW"
+        elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+            git -C "$repo" apply "$p" || error_exit "falha ao aplicar Launcher3/$name"
+            print_header "Launcher3/$name aplicado" "#" "$GREEN"
+        else
+            error_exit "Launcher3/$name: conflito no packages/apps/Launcher3"
+        fi
+    done
+}
+
 losmg_apply_all() (
     local top
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
@@ -61,6 +84,7 @@ losmg_apply_all() (
     patch_version_mk
     patch_ime_navbar
     losmg_apply_safetynet "$top"
+    losmg_apply_launcher3_recents "$top"
 
     echo -e "${GREEN}[LOSMG] concluído${RESET}"
 )
