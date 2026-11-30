@@ -28,11 +28,9 @@ on init
     copy /dev/cpuset/mems /dev/cpuset/audio-app/mems
     write /dev/cpuset/audio-app/cpus 4-7
 
-on property:init.svc.audioserver=running
-    write /dev/cpuset/audio-app/cgroup.procs ${init.svc_debug_pid.audioserver}
-
-on property:init.svc.vendor.audio-hal=running
-    write /dev/cpuset/audio-app/cgroup.procs ${init.svc_debug_pid.vendor.audio-hal}
+# The audioserver and vendor.audio-hal services are pinned to audio-app via
+# writepid in their own .rc files. Reading init.svc_debug_pid.* from this
+# vendor .rc is blocked by a system/sepolicy neverallow.
 
 # For the NFC variant (sapphiren)
 on post-fs && property:ro.boot.hwname=sapphiren
