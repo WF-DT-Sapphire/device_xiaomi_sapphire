@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Blurred wallpaper is not sustainable on the Adreno 610: it leaves
+         large EGL buffers in SystemUI and produces multi-second GPU stalls. -->
+    <bool name="config_supportBlurredWallpaper">false</bool>
+</resources>
