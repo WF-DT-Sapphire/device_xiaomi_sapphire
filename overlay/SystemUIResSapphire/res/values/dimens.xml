@@ -16,4 +16,10 @@
      For devices with sensors on the back of the device, this corresponds to the location on the
      screen directly in front of the sensor. -->
     <dimen name="physical_fingerprint_sensor_center_screen_location_y">2109px</dimen>
+    <!-- Adreno 610: shade/wallpaper blur reallocates ~41 MB of EGL buffers
+         and stalls the GPU for seconds on every expansion. Disable it. -->
+    <dimen name="min_window_blur_radius">0px</dimen>
+    <dimen name="max_window_blur_radius">0px</dimen>
+    <dimen name="max_shade_content_blur_radius">0px</dimen>
+    <dimen name="max_shade_window_blur_radius">0dp</dimen>
 </resources>
