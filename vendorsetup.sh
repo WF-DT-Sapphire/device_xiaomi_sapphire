@@ -90,4 +90,4 @@ losmg_apply_all() (
 )
 
 # Para aplicar automaticamente no `source build/envsetup.sh`, descomente:
-# losmg_apply_all
+losmg_apply_all
