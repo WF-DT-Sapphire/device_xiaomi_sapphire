@@ -73,24 +73,6 @@ losmg_apply_launcher3_recents() {
     done
 }
 
-losmg_apply_sepolicy_keys() {
-    local top="$1"
-    local p="$LOSMG_PATCHES_DIR/patches/system/sepolicy/0001-keys-conf-use-custom-bluetooth-cert.patch"
-    local repo="$top/system/sepolicy"
-
-    [ -f "$p" ] || error_exit "patch sepolicy não encontrado: $p"
-    [ -d "$repo" ] || error_exit "repo ausente: $repo"
-
-    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "sepolicy/@BLUETOOTH já aplicado, skipping" "#" "$YELLOW"
-    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
-        git -C "$repo" apply "$p" || error_exit "falha ao aplicar sepolicy/@BLUETOOTH"
-        print_header "sepolicy/@BLUETOOTH aplicado" "#" "$GREEN"
-    else
-        error_exit "sepolicy/@BLUETOOTH: conflito no system/sepolicy"
-    fi
-}
-
 losmg_apply_all() (
     local top
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
@@ -102,7 +84,6 @@ losmg_apply_all() (
     patch_version_mk
     patch_ime_navbar
     losmg_apply_safetynet "$top"
-    losmg_apply_sepolicy_keys "$top"
     losmg_apply_launcher3_recents "$top"
 
     echo -e "${GREEN}[LOSMG] concluído${RESET}"
