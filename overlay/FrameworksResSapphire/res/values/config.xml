@@ -484,4 +484,7 @@
     <string name="config_thermalFilePath" translatable="false">/sys/class/thermal/thermal_zone0/temp</string>
     <integer name="config_thermalThreshold">45000</integer>
 
+
+    <!-- The max scale for the wallpaper when it's zoomed in -->
+    <item name="config_wallpaperMaxScale" format="float" type="dimen">1</item>
 </resources>
