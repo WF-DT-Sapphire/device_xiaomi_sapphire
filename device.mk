@@ -534,6 +534,10 @@ PRODUCT_PACKAGES += \
     librmnetctl \
     libsqlite.vendor
 
+# Animation scales (0.5x) forced at boot
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/init.sapphire_anim.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.sapphire_anim.rc
+
 # Sensors
 PRODUCT_PACKAGES += \
     sensors.xiaomi.v2
