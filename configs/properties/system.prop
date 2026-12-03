@@ -7,6 +7,7 @@ persist.audio.button_jack.switch=0
 ro.vendor.audio.notification.single=true
 tunnel.audio.encode=true
 use.voice.path.for.pcm.voip=true
+qcom.hw.aac.encoder=true
 
 # Bluetooth
 persist.vendor.btstack.aac_frm_ctl.enabled=true
@@ -77,6 +78,7 @@ media.stagefright.enable-player=true
 media.stagefright.enable-qcp=true
 media.stagefright.enable-scan=true
 media.stagefright.thumbnail.prefer_hw_codecs=true
+persist.mm.enable.prefetch=true
 
 # NTP
 persist.backup.ntpServer=0.pool.ntp.org
@@ -108,5 +110,3 @@ persist.timed.enable=true
 # SSR
 persist.vendor.ssr.restart_level=ALL_ENABLE
 
-# Disable vsync for cpu rendered apps
-debug.cpurend.vsync=false

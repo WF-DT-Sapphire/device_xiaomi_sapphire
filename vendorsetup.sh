@@ -67,6 +67,9 @@ losmg_apply_launcher3_recents() {
         elif git -C "$repo" apply --check "$p" 2>/dev/null; then
             git -C "$repo" apply "$p" || error_exit "falha ao aplicar Launcher3/$name"
             print_header "Launcher3/$name aplicado" "#" "$GREEN"
+        elif git -C "$repo" ls-files --others --exclude-standard | grep -q 'RecentsLockUtils.java' \
+             && grep -q 'LOCK_TOGGLE' "$repo/quickstep/src/com/android/quickstep/TaskOverlayFactory.java" 2>/dev/null; then
+            print_header "Launcher3/$name já aplicado (working tree), skipping" "#" "$YELLOW"
         else
             error_exit "Launcher3/$name: conflito no packages/apps/Launcher3"
         fi
