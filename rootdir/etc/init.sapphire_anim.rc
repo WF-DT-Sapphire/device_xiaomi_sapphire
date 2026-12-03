@@ -1,0 +1,6 @@
+# Faster animations (0.5x) - applied on every boot
+# /system/bin/settings is labelled system_file, so exec'ing it directly into
+# the shell domain fails the SELinux entrypoint check. Go through /system/bin/sh
+# (shell_exec) instead; once in the shell domain the settings calls are fine.
+on property:sys.boot_completed=1
+    exec_background u:r:shell:s0 -- /system/bin/sh -c "settings put global window_animation_scale 0.5; settings put global transition_animation_scale 0.5; settings put global animator_duration_scale 0.5"
