@@ -120,6 +120,36 @@ losmg_apply_gramophone() {
     fi
 }
 
+losmg_apply_disable_animated_actions() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0003-systemui-disable-animated-actions.patch"
+    local repo="$top/frameworks/base"
+    [ -f "$p" ] || error_exit "patch animated actions ausente: $p"
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        print_header "Animated actions ja desativados, skipping" "#" "$YELLOW"
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao desativar animated actions"
+        print_header "Animated actions desativados" "#" "$GREEN"
+    else
+        error_exit "conflito no patch de animated actions"
+    fi
+}
+
+losmg_apply_disable_media_artwork() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0004-systemui-disable-media-artwork.patch"
+    local repo="$top/frameworks/base"
+    [ -f "$p" ] || error_exit "patch media artwork ausente: $p"
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        print_header "Media artwork ja desativado, skipping" "#" "$YELLOW"
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao desativar media artwork"
+        print_header "Media artwork desativado" "#" "$GREEN"
+    else
+        error_exit "conflito no patch de media artwork"
+    fi
+}
+
 losmg_apply_all() (
     local top
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
@@ -131,6 +161,8 @@ losmg_apply_all() (
     patch_version_mk
     patch_ime_navbar
     losmg_apply_safetynet "$top"
+    losmg_apply_disable_animated_actions "$top"
+    losmg_apply_disable_media_artwork "$top"
     losmg_apply_titanium "$top"
     losmg_apply_gramophone "$top"
     losmg_setup_sepolicy_vndr "$top"
