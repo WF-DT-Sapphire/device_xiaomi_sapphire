@@ -76,32 +76,6 @@ losmg_apply_launcher3_recents() {
     done
 }
 
-losmg_apply_systemui_blur() {
-    local top="$1"
-    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0001-systemui-skip-zero-radius-blur.patch"
-    local repo="$top/frameworks/base"
-    [ -f "$p" ] || error_exit "patch SystemUI blur não encontrado: $p"
-    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "SystemUI blur guards já aplicados, skipping" "#" "$YELLOW"
-    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
-        git -C "$repo" apply "$p" || error_exit "falha ao aplicar SystemUI blur guards"
-        print_header "SystemUI blur guards aplicados" "#" "$GREEN"
-    else error_exit "SystemUI blur guards: conflito no frameworks/base"; fi
-}
-
-losmg_apply_systemui_media_art() {
-    local top="$1"
-    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0002-systemui-cache-media-artwork.patch"
-    local repo="$top/frameworks/base"
-    [ -f "$p" ] || error_exit "patch SystemUI media art não encontrado: $p"
-    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "SystemUI media art cache já aplicado, skipping" "#" "$YELLOW"
-    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
-        git -C "$repo" apply "$p" || error_exit "falha ao aplicar SystemUI media art cache"
-        print_header "SystemUI media art cache aplicado" "#" "$GREEN"
-    else error_exit "SystemUI media art cache: conflito no frameworks/base"; fi
-}
-
 losmg_setup_sepolicy_vndr() {
     local top="$1"
     local f="$top/device/qcom/sepolicy_vndr/SEPolicy.mk"
@@ -126,8 +100,6 @@ losmg_apply_all() (
     patch_ime_navbar
     losmg_apply_safetynet "$top"
     losmg_setup_sepolicy_vndr "$top"
-    losmg_apply_systemui_blur "$top"
-    losmg_apply_systemui_media_art "$top"
     losmg_apply_launcher3_recents "$top"
 
     echo -e "${GREEN}[LOSMG] concluído${RESET}"
