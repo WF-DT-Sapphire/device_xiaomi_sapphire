@@ -1,12 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: WhoFoss <245224511+WhoFoss@users.noreply.github.com>
-Subject: [PATCH] SystemUI: disable media artwork loading
+Subject: [PATCH] SystemUI: disable media artwork loading (v2)
 
-Skip decoding/copying album art in MediaDataLoader. Use the static
-notification large icon instead, and no artwork for resumption players.
+Use no artwork at all, including the notification large icon (Poweramp
+puts the album cover there). Avoids every bitmap/crossfade on media updates.
 
 diff --git a/packages/SystemUI/src/com/android/systemui/media/controls/domain/pipeline/MediaDataLoader.kt b/packages/SystemUI/src/com/android/systemui/media/controls/domain/pipeline/MediaDataLoader.kt
-index 16ba8b5e4642..96b4823a8664 100644
+index 16ba8b5e4642..56543bf929d8 100644
 --- a/packages/SystemUI/src/com/android/systemui/media/controls/domain/pipeline/MediaDataLoader.kt
 +++ b/packages/SystemUI/src/com/android/systemui/media/controls/domain/pipeline/MediaDataLoader.kt
 @@ -200,23 +200,9 @@ constructor(
@@ -30,9 +30,9 @@ index 16ba8b5e4642..96b4823a8664 100644
 -                } else {
 -                    Icon.createWithBitmap(artworkBitmap)
 -                }
-+            // Album art disabled on sapphire: never decode or copy the cover.
-+            // Use the notification large icon as a static fallback.
-+            val artworkIcon = notification.getLargeIcon()
++            // Album art disabled on sapphire: no artwork at all, not even the
++            // notification large icon (Poweramp puts the cover there).
++            val artworkIcon: Icon? = null
  
              // Don't continue if we were cancelled during slow bitmap load.
              coroutineContext.ensureActive()
