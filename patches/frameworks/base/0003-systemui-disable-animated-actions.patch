@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WhoFoss <245224511+WhoFoss@users.noreply.github.com>
+Subject: [PATCH] SystemUI: disable animated action button glow
+
+Do not install AnimatedActionBackgroundDrawable on AnimatedActionButton.
+The custom glow/ripple ("wave") reallocates RenderNodes and reports a CUJ
+on every media action update. Keep the static XML background.
+
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionButton.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionButton.kt
+index 354deca4a455..b72517bf18ba 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionButton.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionButton.kt
+@@ -20,9 +20,6 @@ import android.annotation.SuppressLint
+ import android.content.Context
+ import android.util.AttributeSet
+ import android.widget.Button
+-import com.android.internal.jank.Cuj
+-import com.android.internal.jank.InteractionJankMonitor
+-
+ /**
+  * Custom Button for Animated Action Button, which includes the custom background and foreground.
+  */
+@@ -32,19 +29,8 @@ class AnimatedActionButton
+ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
+     Button(context, attrs, defStyleAttr) {
+     init {
+-        val interactionJankMonitor = InteractionJankMonitor.getInstance()
+-        background =
+-            AnimatedActionBackgroundDrawable(
+-                context = context,
+-                onAnimationStarted = {
+-                    interactionJankMonitor.begin(this, Cuj.CUJ_NOTIFICATIONS_ANIMATED_ACTION)
+-                },
+-                onAnimationEnded = {
+-                    interactionJankMonitor.end(Cuj.CUJ_NOTIFICATIONS_ANIMATED_ACTION)
+-                },
+-                onAnimationCancelled = {
+-                    interactionJankMonitor.cancel(Cuj.CUJ_NOTIFICATIONS_ANIMATED_ACTION)
+-                },
+-            )
++        // Keep the static background from animated_action_button.xml. The custom
++        // AnimatedActionBackgroundDrawable glow/ripple ("wave") is intentionally
++        // not installed here: it reallocates RenderNodes on every media action.
+     }
+ }
