@@ -335,8 +335,5 @@ WIFI_HIDL_FEATURE_DUAL_INTERFACE := true
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 WPA_SUPPLICANT_VERSION := VER_0_8_X
 
-# Fix: Create directory KERNEL_OBJ/usr for some modules
-$(shell mkdir -p $(OUT_DIR)/target/product/$(TARGET_DEVICE)/obj/KERNEL_OBJ/usr)
-
 # sepolicy extra (WF)
 BOARD_VENDOR_SEPOLICY_DIRS += device/xiaomi/sapphire/sepolicy/wf
