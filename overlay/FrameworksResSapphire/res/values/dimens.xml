@@ -18,4 +18,7 @@
          Do not read this dimen directly. Use {@link SystemBarUtils#getStatusBarHeight} instead.
          -->
     <dimen name="status_bar_height_portrait">100.0px</dimen>
+    <!-- Sapphire: cap album-art bitmaps at 96dp (framework default 320dp).
+         Repeated media updates reallocate ~50 MB of bitmaps in SystemUI. -->
+    <dimen name="config_mediaMetadataBitmapMaxSize">96dp</dimen>
 </resources>
