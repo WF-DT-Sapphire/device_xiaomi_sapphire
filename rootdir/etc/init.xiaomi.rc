@@ -1,3 +1,5 @@
+import /vendor/etc/audio/audio-agm-kick.rc
+
 # Remove the wrong early-boot section
 # on early-boot
 #     chmod 0664 /sys/bus/platform/devices/soc:xiaomi_fingerprint/fingerdown
