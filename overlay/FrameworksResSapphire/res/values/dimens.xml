@@ -18,4 +18,8 @@
          Do not read this dimen directly. Use {@link SystemBarUtils#getStatusBarHeight} instead.
          -->
     <dimen name="status_bar_height_portrait">100.0px</dimen>
+    <!-- Sapphire: cap album-art bitmaps at 96dp (framework default 320dp).
+         Media notification updates on the Adreno 610 reallocate ~50 MB of
+         bitmaps on every play/pause, stalling the UI on GC. -->
+    <dimen name="config_mediaMetadataBitmapMaxSize">96dp</dimen>
 </resources>
