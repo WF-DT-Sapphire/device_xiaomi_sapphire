@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WhoFoss <245224511+WhoFoss@users.noreply.github.com>
+Subject: [PATCH] SystemUI: skip shade blur when radius is zero
+
+Sapphire overlays set every blur radius to 0, but this path still created a
+RenderEffect and reallocated EGL buffers on each media notification update.
+
+animated action button glow (8dp/7dp, not covered by the overlay). On the
+Adreno 610 this reallocates EGL buffers and stalls SystemUI rendering.
+Guard both paths and let the overlay supply the zero radii.
+
+diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
+index 7f4965936a0a..b9aa809ec5aa 100644
+--- a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
++++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
+@@ -1035,7 +1035,7 @@ public final class NotificationPanelViewController implements
+                 statusBarStateIsNotKeyguard || qsExpanded || lockscreenShadeExpanded;
+         debugLog("statusBarStateIsNotKeyguard=%s, qsExpanded=%s, lockscreenShadeExpanded=%s",
+                 statusBarStateIsNotKeyguard, qsExpanded, lockscreenShadeExpanded);
+-        if (isBouncerShowing && shouldBlurShade) {
++        if (isBouncerShowing && shouldBlurShade && mBlurConfig.getMaxBlurRadiusPx() > 0) {
+             if (mBlurRenderEffect == null) {
+                 mBlurRenderEffect = RenderEffect.createBlurEffect(
+                         mBlurConfig.getMaxBlurRadiusPx(),
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionBackgroundDrawable.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionBackgroundDrawable.kt
+index cd76daff855d..458682e32324 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionBackgroundDrawable.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/AnimatedActionBackgroundDrawable.kt
+@@ -110,9 +110,11 @@ class BaseBackgroundDrawable(
+                     R.dimen.animated_action_button_glow_radius
+                 }
+             val blurRadius = context.resources.getDimensionPixelSize(radiusResource).toFloat()
+-            val blurEffect =
+-                RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.MIRROR)
+-            setRenderEffect(blurEffect)
++            if (blurRadius > 0f) {
++                val blurEffect =
++                    RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.MIRROR)
++                setRenderEffect(blurEffect)
++            }
+         }
+ 
+     private val buttonShape = Path()
