@@ -104,6 +104,22 @@ losmg_apply_titanium() {
     fi
 }
 
+losmg_apply_gramophone() {
+    local top="$1"
+    local d="$top/device/xiaomi/sapphire/prebuilt/gramophone"
+    local mk="$top/device/xiaomi/sapphire/device.mk"
+
+    [ -x "$d/download.sh" ] || error_exit "download.sh do Gramophone ausente"
+    bash "$d/download.sh" || error_exit "falha ao baixar Gramophone.apk"
+
+    if grep -qxF 'PRODUCT_PACKAGES += Gramophone' "$mk"; then
+        print_header "Gramophone ja registrado no device.mk, skipping" "#" "$YELLOW"
+    else
+        printf '\nPRODUCT_PACKAGES += Gramophone\n' >> "$mk"
+        print_header "Gramophone registrado no device.mk" "#" "$GREEN"
+    fi
+}
+
 losmg_apply_all() (
     local top
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
@@ -116,6 +132,7 @@ losmg_apply_all() (
     patch_ime_navbar
     losmg_apply_safetynet "$top"
     losmg_apply_titanium "$top"
+    losmg_apply_gramophone "$top"
     losmg_setup_sepolicy_vndr "$top"
     losmg_apply_launcher3_recents "$top"
 
