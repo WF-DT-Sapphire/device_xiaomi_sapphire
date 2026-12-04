@@ -88,6 +88,22 @@ losmg_setup_sepolicy_vndr() {
     fi
 }
 
+losmg_apply_titanium() {
+    local top="$1"
+    local d="$top/device/xiaomi/sapphire/prebuilt/titanium"
+    local mk="$top/device/xiaomi/sapphire/device.mk"
+
+    [ -x "$d/download.sh" ] || error_exit "download.sh do Titanium ausente"
+    bash "$d/download.sh" || error_exit "falha ao baixar Titanium.apk"
+
+    if grep -qxF 'PRODUCT_PACKAGES += Titanium' "$mk"; then
+        print_header "Titanium ja registrado no device.mk, skipping" "#" "$YELLOW"
+    else
+        printf '\nPRODUCT_PACKAGES += Titanium\n' >> "$mk"
+        print_header "Titanium registrado no device.mk" "#" "$GREEN"
+    fi
+}
+
 losmg_apply_all() (
     local top
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
@@ -99,6 +115,7 @@ losmg_apply_all() (
     patch_version_mk
     patch_ime_navbar
     losmg_apply_safetynet "$top"
+    losmg_apply_titanium "$top"
     losmg_setup_sepolicy_vndr "$top"
     losmg_apply_launcher3_recents "$top"
 
