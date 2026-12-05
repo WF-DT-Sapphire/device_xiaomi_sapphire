@@ -96,6 +96,18 @@ losmg_apply_titanium() {
     [ -x "$d/download.sh" ] || error_exit "download.sh do Titanium ausente"
     bash "$d/download.sh" || error_exit "falha ao baixar Titanium.apk"
 
+    # O Android.bp le o APK de packages/apps/Titanium, mas o download salva
+    # em device/xiaomi/sapphire/prebuilt/titanium. Copia sempre (idempotente)
+    # para sobreviver a um repo sync que recria a pasta do app.
+    local app="$top/packages/apps/Titanium"
+    mkdir -p "$app"
+    if [ -f "$app/Titanium.apk" ] && cmp -s "$d/Titanium.apk" "$app/Titanium.apk"; then
+        print_header "Titanium.apk ja copiado, skipping" "#" "$YELLOW"
+    else
+        cp -f "$d/Titanium.apk" "$app/Titanium.apk" || error_exit "falha ao copiar Titanium.apk"
+        print_header "Titanium.apk copiado para packages/apps" "#" "$GREEN"
+    fi
+
     if grep -qxF 'PRODUCT_PACKAGES += Titanium' "$mk"; then
         print_header "Titanium ja registrado no device.mk, skipping" "#" "$YELLOW"
     else
@@ -111,6 +123,18 @@ losmg_apply_gramophone() {
 
     [ -x "$d/download.sh" ] || error_exit "download.sh do Gramophone ausente"
     bash "$d/download.sh" || error_exit "falha ao baixar Gramophone.apk"
+
+    # O Android.bp le o APK de packages/apps/Gramophone, mas o download salva
+    # em device/xiaomi/sapphire/prebuilt/gramophone. Copia sempre (idempotente)
+    # para sobreviver a um repo sync que recria a pasta do app.
+    local app="$top/packages/apps/Gramophone"
+    mkdir -p "$app"
+    if [ -f "$app/Gramophone.apk" ] && cmp -s "$d/Gramophone.apk" "$app/Gramophone.apk"; then
+        print_header "Gramophone.apk ja copiado, skipping" "#" "$YELLOW"
+    else
+        cp -f "$d/Gramophone.apk" "$app/Gramophone.apk" || error_exit "falha ao copiar Gramophone.apk"
+        print_header "Gramophone.apk copiado para packages/apps" "#" "$GREEN"
+    fi
 
     if grep -qxF 'PRODUCT_PACKAGES += Gramophone' "$mk"; then
         print_header "Gramophone ja registrado no device.mk, skipping" "#" "$YELLOW"
