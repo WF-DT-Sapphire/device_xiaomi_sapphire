@@ -150,6 +150,21 @@ losmg_apply_disable_media_artwork() {
     fi
 }
 
+losmg_apply_media_controller_leak() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0005-systemui-media-controller-leak.patch"
+    local repo="$top/frameworks/base"
+    [ -f "$p" ] || error_exit "patch media controller leak ausente: $p"
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        print_header "Media controller leak ja corrigido, skipping" "#" "$YELLOW"
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao aplicar media controller leak"
+        print_header "Media controller leak corrigido" "#" "$GREEN"
+    else
+        error_exit "conflito no patch de media controller leak"
+    fi
+}
+
 losmg_apply_all() (
     local top
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
@@ -163,6 +178,7 @@ losmg_apply_all() (
     losmg_apply_safetynet "$top"
     losmg_apply_disable_animated_actions "$top"
     losmg_apply_disable_media_artwork "$top"
+    losmg_apply_media_controller_leak "$top"
     losmg_apply_titanium "$top"
     losmg_apply_gramophone "$top"
     losmg_setup_sepolicy_vndr "$top"
