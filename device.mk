@@ -703,6 +703,4 @@ PRODUCT_PACKAGES += \
     touch_game_mode
 # Ethernet nao deve assumir usb0 (tethering)
 
-PRODUCT_PACKAGES += Titanium
 
-PRODUCT_PACKAGES += Gramophone
