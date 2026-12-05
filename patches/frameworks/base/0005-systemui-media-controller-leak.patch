@@ -1,31 +1,28 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: WhoFoss <245224511+WhoFoss@users.noreply.github.com>
-Subject: [PATCH] SystemUI: unregister media controller callback
+Subject: [PATCH] SystemUI: drop stale MediaController reference
 
-Ported from CharaROM cdaa953a56b4.
+Adapted for LOS 23.2: no mCb in this branch.
 
 diff --git a/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java b/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java
-index 47c801d0fa2d..2ca093a0d002 100644
+index 47c801d0fa2d..d9793e615d00 100644
 --- a/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java
 +++ b/packages/SystemUI/src/com/android/systemui/media/controls/ui/controller/MediaControlPanel.java
-@@ -319,6 +319,10 @@ public class MediaControlPanel {
+@@ -319,6 +319,9 @@ public class MediaControlPanel {
       * Clean up seekbar and controller when panel is destroyed
       */
      public void onDestroy() {
-+        if (mController != null) {
-+            mController.unregisterCallback(mCb);
-+            mController = null;
-+        }
++        // Drop the MediaController reference so it can be collected when the
++        // media panel is destroyed/recreated on each notification update.
++        mController = null;
          if (mSeekBarObserver != null) {
              mSeekBarViewModel.getProgress().removeObserver(mSeekBarObserver);
          }
-@@ -506,6 +510,9 @@ public class MediaControlPanel {
+@@ -506,6 +509,7 @@ public class MediaControlPanel {
              mToken = token;
          }
  
-+        if (mController != null) {
-+            mController.unregisterCallback(mCb);
-+        }
++        mController = null;
          if (mToken != null) {
              mController = new MediaController(mContext, mToken);
          } else {
