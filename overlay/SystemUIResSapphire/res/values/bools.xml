@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disable the animated turbulence/noise shader on media notifications.
+     It is triggered on every play/pause and track change, causing the
+     "wave" effect and a long wait for GPU completion on Adreno 610. -->
+<resources>
+    <bool name="config_turbulenceNoise">false</bool>
+</resources>
