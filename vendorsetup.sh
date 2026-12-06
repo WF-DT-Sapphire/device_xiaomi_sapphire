@@ -118,6 +118,36 @@ losmg_apply_media_controller_leak() {
     fi
 }
 
+losmg_apply_block_power_menu_on_keyguard() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0007-systemui-block-power-menu-on-keyguard.patch"
+    local repo="$top/frameworks/base"
+    [ -f "$p" ] || error_exit "patch block power menu ausente: $p"
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        print_header "Block power menu on keyguard ja aplicado, skipping" "#" "$YELLOW"
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao bloquear power menu na keyguard"
+        print_header "Power menu na keyguard bloqueado" "#" "$GREEN"
+    else
+        error_exit "conflito no patch de block power menu on keyguard"
+    fi
+}
+
+losmg_apply_hide_keyguard_status_bar() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0009-systemui-hide-keyguard-status-bar.patch"
+    local repo="$top/frameworks/base"
+    [ -f "$p" ] || error_exit "patch hide keyguard status bar ausente: $p"
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        print_header "Hide keyguard status bar ja aplicado, skipping" "#" "$YELLOW"
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao ocultar status bar da keyguard"
+        print_header "Status bar da keyguard ocultada" "#" "$GREEN"
+    else
+        error_exit "conflito no patch de hide keyguard status bar"
+    fi
+}
+
 losmg_apply_all() (
     local top
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
@@ -131,6 +161,8 @@ losmg_apply_all() (
     losmg_apply_safetynet "$top"
     losmg_apply_disable_animated_actions "$top"
     losmg_apply_media_controller_leak "$top"
+    losmg_apply_block_power_menu_on_keyguard "$top"
+    losmg_apply_hide_keyguard_status_bar "$top"
     losmg_setup_sepolicy_vndr "$top"
     losmg_apply_launcher3_recents "$top"
 

@@ -1,0 +1,21 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WhoFoss <245224511+WhoFoss@users.noreply.github.com>
+Subject: [PATCH] SystemUI: hide keyguard status bar while locked
+
+Hide the top status bar icons (wifi, battery, etc.) on the lockscreen.
+The big clock and notifications remain unaffected.
+
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
+@@ -750,6 +750,11 @@
+         if (mDisableStateTracker.isDisabled()) {
+             visibility = View.INVISIBLE;
+         }
++        // Hide the keyguard status bar (wifi/battery/icons) while locked.
++        // The big clock and notifications are unaffected.
++        if (mKeyguardStateController.isShowing()) {
++            visibility = View.INVISIBLE;
++        }
+         mView.setAlpha(alpha);
+         mView.setVisibility(visibility);
+     }
