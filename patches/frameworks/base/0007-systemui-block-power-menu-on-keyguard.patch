@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: WhoFoss <245224511+WhoFoss@users.noreply.github.com>
+Subject: [PATCH] SystemUI: block power menu on keyguard
+
+Do not show the global actions (power) dialog while the device is locked.
+
+--- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
++++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
+@@ -588,6 +588,16 @@
+             @Nullable Expandable expandable, int displayId) {
+         mKeyguardShowing = keyguardShowing;
+         mDeviceProvisioned = isDeviceProvisioned;
++        // Do not show the power menu while the device is locked. This blocks
++        // power off / reboot from the keyguard; notifications are unaffected.
++        if (keyguardShowing) {
++            if (mDialog != null && mDialog.isShowing()) {
++                mDialog.dismiss();
++                mDialog = null;
++            }
++            mWindowManagerFuncs.onGlobalActionsShown();
++            return;
++        }
+         if (mDialog != null && mDialog.isShowing()) {
+             // In order to force global actions to hide on the same affordance press, we must
+             // register a call to onGlobalActionsShown() first to prevent the default actions
