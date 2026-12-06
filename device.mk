@@ -701,6 +701,3 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     TouchGrip \
     touch_game_mode
-# Ethernet nao deve assumir usb0 (tethering)
-
-
