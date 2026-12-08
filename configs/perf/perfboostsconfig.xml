@@ -223,7 +223,7 @@
         <Config
             Id="0x00001083" Enable="true" Timeout="400" Target="khaje"
             Resources="0x40804000, 0xFFF, 0x40804100, 0xFFF, 0x40800000, 0xFFF,
-                       0x40800100, 0xFFF, 0X42808000, 0, 0X42804000, 0" />
+                       0x40800100, 0xFFF, 0X42804000, 2" />
 
     <!--Vertical Scroll boost-->
         <!-- CPUBW_MIN_FREQ resource opcode, value for bengal/scuba -->

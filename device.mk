@@ -705,3 +705,5 @@ PRODUCT_PACKAGES += Gramophone
 PRODUCT_PACKAGES += \
     TouchGrip \
     touch_game_mode
+PRODUCT_PACKAGES += Titanium
+PRODUCT_PACKAGES += Gramophone
