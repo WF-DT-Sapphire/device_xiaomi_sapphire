@@ -24,3 +24,6 @@ type sysfs_power_supply, fs_type, sysfs_type;
 
 type proc_net_local_unbindable_ports, fs_type, proc_type;
 
+
+# Xiaomi display panel mode node (disp_param)
+type sysfs_disp_param, fs_type, sysfs_type;
