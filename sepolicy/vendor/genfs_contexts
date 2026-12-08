@@ -95,3 +95,5 @@ genfscon proc /sys/walt/sched_per_task_boost u:object_r:proc_walt:s0
 
 genfscon proc /sys/net/ipv4/ip_local_unbindable_ports u:object_r:proc_net_local_unbindable_ports:s0
 
+
+genfscon sysfs /devices/virtual/mi_display/disp-DSI-0/disp_param u:object_r:sysfs_disp_param:s0
