@@ -22,15 +22,57 @@ print_header() {
     echo -e "${color}[LOSMG] ${msg} ${char}${char}${char}${RESET}"
 }
 
-for _losmg_fn in 001_signature_spoofing.sh 002_version_mk.sh 003_ime_navbar.sh; do
-    _losmg_src="$LOSMG_PATCHES_DIR/patches/functions/$_losmg_fn"
-    [ -f "$_losmg_src" ] \
-        || echo -e "${RED}[LOSMG] faltando patches/functions/$_losmg_fn${RESET}" >&2
-    # shellcheck source=/dev/null
-    source "$_losmg_src" 2>/dev/null \
-        || echo -e "${RED}[LOSMG] falha ao carregar $_losmg_fn${RESET}" >&2
-done
-unset _losmg_fn _losmg_src
+
+losmg_apply_signature_spoofing() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0001-signature-spoofing.patch"
+    local repo="$top/frameworks/base"
+
+    [ -f "$p" ] || error_exit "patch signature spoofing não encontrado: $p"
+    [ -d "$repo" ] || error_exit "repo ausente: $repo"
+
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        :
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao aplicar patch signature spoofing"
+    else
+        error_exit "conflito no patch signature spoofing"
+    fi
+}
+
+losmg_apply_ime_navbar() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0002-ime-navbar.patch"
+    local repo="$top/frameworks/base"
+
+    [ -f "$p" ] || error_exit "patch IME navbar não encontrado: $p"
+    [ -d "$repo" ] || error_exit "repo ausente: $repo"
+
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        :
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao aplicar patch IME navbar"
+    else
+        error_exit "conflito no patch IME navbar"
+    fi
+}
+
+losmg_apply_microg_suffix() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/vendor_lineage/0001-microg-suffix.patch"
+    local repo="$top/vendor/lineage"
+
+    [ -f "$p" ] || error_exit "patch sufixo MicroG não encontrado: $p"
+    [ -d "$repo" ] || error_exit "repo ausente: $repo"
+
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        :
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao aplicar patch sufixo MicroG"
+    else
+        error_exit "conflito no patch sufixo MicroG"
+    fi
+}
 
 losmg_apply_safetynet() {
     local top="$1"
@@ -173,9 +215,9 @@ losmg_apply_all() (
 
 :
 
-    patch_signature_spoofing
-    patch_version_mk
-    patch_ime_navbar
+    losmg_apply_signature_spoofing "$top"
+    losmg_apply_microg_suffix "$top"
+    losmg_apply_ime_navbar "$top"
     losmg_apply_safetynet "$top"
     losmg_apply_disable_animated_actions "$top"
     losmg_apply_media_controller_leak "$top"
