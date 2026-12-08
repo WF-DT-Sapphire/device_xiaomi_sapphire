@@ -11,12 +11,12 @@ patch_ime_navbar() {
     }
 
     grep -qE 'name="config_imeDrawsImeNavBar">[[:space:]]*false' "$arq" \
-        && { echo -e "${GREEN}Patch IME navbar já aplicado${RESET}"; return 0; }
+        && return 0
 
     sed -i -E 's|(name="config_imeDrawsImeNavBar">)[[:space:]]*true|\1false|' "$arq" \
         || { echo -e "${RED}sed falhou em $arq${RESET}"; return 1; }
 
     grep -qE 'name="config_imeDrawsImeNavBar">[[:space:]]*false' "$arq" \
-        && { echo -e "${GREEN}Patch IME navbar aplicado${RESET}"; return 0; } \
+        && return 0 \
         || { echo -e "${RED}sed rodou mas o valor não mudou${RESET}"; return 1; }
 }

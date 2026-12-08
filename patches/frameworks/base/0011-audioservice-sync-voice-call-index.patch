@@ -1,0 +1,39 @@
+From a7a0643aa2f267cb4b6698b344999d617c3a5b45 Mon Sep 17 00:00:00 2001
+From: khayloaf <khayloaftck@gmail.com>
+Date: Tue, 29 Sep 2026 22:27:47 +0700
+Subject: [PATCH] AudioService: sync STREAM_VOICE_CALL index across
+ earpiece/speaker/headset
+
+Added logic to mirror STREAM_VOICE_CALL volume across common in-call output routes to prevent stale per-device values during active route changes.
+---
+ .../com/android/server/audio/AudioService.java  | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/services/core/java/com/android/server/audio/AudioService.java b/services/core/java/com/android/server/audio/AudioService.java
+index ee29cdc96f8a7..a03f41aaa55be 100644
+--- a/services/core/java/com/android/server/audio/AudioService.java
++++ b/services/core/java/com/android/server/audio/AudioService.java
+@@ -11222,6 +11222,23 @@ public boolean setIndex(int index, int device, String caller,
+                                 }
+                             }
+                         }
++                        // Mirror STREAM_VOICE_CALL volume across the common in-call output
++                        // routes (earpiece / speaker / wired headset) so the level the user
++                        // set does not silently reset to a stale per-device value when the
++                        // active route changes mid-call (e.g. toggling loudspeaker).
++                        if (mStreamType == AudioSystem.STREAM_VOICE_CALL) {
++                            final int[] voiceCallMirrorDevices = {
++                                    AudioSystem.DEVICE_OUT_EARPIECE,
++                                    AudioSystem.DEVICE_OUT_SPEAKER,
++                                    AudioSystem.DEVICE_OUT_WIRED_HEADSET,
++                                    AudioSystem.DEVICE_OUT_WIRED_HEADPHONE,
++                            };
++                            for (int otherDevice : voiceCallMirrorDevices) {
++                                if (otherDevice != device) {
++                                    mIndexMap.put(otherDevice, index);
++                                }
++                            }
++                        }
+                         // Mirror BLE unicast headset and broadcast volume changes
+                         if (device == AudioSystem.DEVICE_OUT_BLE_HEADSET) {
+                             mIndexMap.put(AudioSystem.DEVICE_OUT_BLE_BROADCAST, index);
