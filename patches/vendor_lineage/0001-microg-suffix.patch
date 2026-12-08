@@ -1,0 +1,21 @@
+diff --git a/config/version.mk b/config/version.mk
+--- a/config/version.mk
++++ b/config/version.mk
+@@ -31,6 +31,17 @@
+ 
+ LINEAGE_VERSION_SUFFIX := $(LINEAGE_BUILD_DATE)-$(LINEAGE_BUILDTYPE)$(LINEAGE_EXTRAVERSION)-$(LINEAGE_BUILD)
+ 
++# LOSMG: MicroG suffix
++# Add MICROG to suffix if WITH_GMS is true
++ifeq ($(WITH_GMS),true)
++    LINEAGE_VERSION_SUFFIX := $(LINEAGE_VERSION_SUFFIX)-MicroG
++endif
++
++# Add custom build tag/feature to suffix if BUILD_TAG is defined
++ifneq ($(BUILD_TAG),)
++    LINEAGE_VERSION_SUFFIX := $(LINEAGE_VERSION_SUFFIX)-$(BUILD_TAG)
++endif
++
+ # Internal version
+ LINEAGE_VERSION := $(PRODUCT_VERSION_MAJOR).$(PRODUCT_VERSION_MINOR)-$(LINEAGE_VERSION_SUFFIX)
+ 
