@@ -4,7 +4,7 @@ patch_signature_spoofing() {
     [ -f "$COMPUTER_ENGINE" ] || error_exit "ComputerEngine.java not found: $COMPUTER_ENGINE"
 
     if ! grep -q 'if (!isDebuggable())' "$COMPUTER_ENGINE"; then
-        print_header "Signature Spoofing already patched, skipping"
+        :
         return 0
     fi
 
@@ -29,5 +29,5 @@ patch_signature_spoofing() {
     grep -q 'isMicrogSigned' "$COMPUTER_ENGINE" \
         || error_exit "Signature Spoofing patch failed (method corrupted)"
 
-    print_header "Signature Spoofing patch applied"
+    :
 }

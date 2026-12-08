@@ -10,7 +10,7 @@ patch_version_mk()
 
     # Idempotente: já tem o bloco?
     grep -qF "$marker" "$version_mk" && {
-        print_header "MicroG suffix already present, skipping" "#" "$YELLOW"
+        :
         return 0
     }
 
@@ -60,5 +60,5 @@ EOF
     grep -q 'LINEAGE_VERSION_SUFFIX' "$version_mk" \
         || error_exit "MicroG suffix patch failed (LINEAGE_VERSION_SUFFIX missing)"
 
-    print_header "MicroG suffix patch applied" "#" "$GREEN"
+    :
 }

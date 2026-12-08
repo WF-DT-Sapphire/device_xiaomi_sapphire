@@ -41,10 +41,10 @@ losmg_apply_safetynet() {
     [ -d "$repo" ] || error_exit "repo ausente: $repo"
 
     if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "SafetyNet (lineageos4microg) já aplicado, skipping" "#" "$YELLOW"
+        :
     elif git -C "$repo" apply --check "$p" 2>/dev/null; then
         git -C "$repo" apply "$p" || error_exit "falha ao aplicar SafetyNet"
-        print_header "SafetyNet (lineageos4microg) aplicado" "#" "$GREEN"
+        :
     else
         error_exit "SafetyNet: conflito no system/core (branch diferente de lineage-23.2?)"
     fi
@@ -63,17 +63,35 @@ losmg_apply_launcher3_recents() {
         [ -f "$p" ] || error_exit "patch Launcher3 não encontrado: $p"
         name="$(basename "$p")"
         if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-            print_header "Launcher3/$name já aplicado, skipping" "#" "$YELLOW"
+            :
         elif git -C "$repo" apply --check "$p" 2>/dev/null; then
             git -C "$repo" apply "$p" || error_exit "falha ao aplicar Launcher3/$name"
-            print_header "Launcher3/$name aplicado" "#" "$GREEN"
+            :
         elif git -C "$repo" ls-files --others --exclude-standard | grep -q 'RecentsLockUtils.java' \
              && grep -q 'LOCK_TOGGLE' "$repo/quickstep/src/com/android/quickstep/TaskOverlayFactory.java" 2>/dev/null; then
-            print_header "Launcher3/$name já aplicado (working tree), skipping" "#" "$YELLOW"
+            :
         else
             error_exit "Launcher3/$name: conflito no packages/apps/Launcher3"
         fi
     done
+}
+
+
+losmg_apply_audio_service_voice_call_sync() {
+    local top="$1"
+    local p="$LOSMG_PATCHES_DIR/patches/frameworks/base/0011-audioservice-sync-voice-call-index.patch"
+    local repo="$top/frameworks/base"
+
+    [ -f "$p" ] || error_exit "patch AudioService voice call index não encontrado: $p"
+    [ -d "$repo" ] || error_exit "repo ausente: $repo"
+
+    if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
+        :
+    elif git -C "$repo" apply --check "$p" 2>/dev/null; then
+        git -C "$repo" apply "$p" || error_exit "falha ao aplicar patch AudioService voice call index"
+    else
+        error_exit "conflito no patch AudioService voice call index"
+    fi
 }
 
 losmg_setup_sepolicy_vndr() {
@@ -82,9 +100,9 @@ losmg_setup_sepolicy_vndr() {
     if [ ! -f "$f" ]; then
         mkdir -p "$(dirname "$f")"
         printf 'include hardware/qcom-caf/common/os_pickup_sepolicy_vndr.mk\n' > "$f"
-        print_header "sepolicy_vndr SEPolicy.mk criado" "#" "$GREEN"
+        :
     else
-        print_header "sepolicy_vndr SEPolicy.mk já existe, skipping" "#" "$YELLOW"
+        :
     fi
 }
 
@@ -94,10 +112,10 @@ losmg_apply_disable_animated_actions() {
     local repo="$top/frameworks/base"
     [ -f "$p" ] || error_exit "patch animated actions ausente: $p"
     if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "Animated actions ja desativados, skipping" "#" "$YELLOW"
+        :
     elif git -C "$repo" apply --check "$p" 2>/dev/null; then
         git -C "$repo" apply "$p" || error_exit "falha ao desativar animated actions"
-        print_header "Animated actions desativados" "#" "$GREEN"
+        :
     else
         error_exit "conflito no patch de animated actions"
     fi
@@ -109,10 +127,10 @@ losmg_apply_media_controller_leak() {
     local repo="$top/frameworks/base"
     [ -f "$p" ] || error_exit "patch media controller leak ausente: $p"
     if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "Media controller leak ja corrigido, skipping" "#" "$YELLOW"
+        :
     elif git -C "$repo" apply --check "$p" 2>/dev/null; then
         git -C "$repo" apply "$p" || error_exit "falha ao aplicar media controller leak"
-        print_header "Media controller leak corrigido" "#" "$GREEN"
+        :
     else
         error_exit "conflito no patch de media controller leak"
     fi
@@ -124,10 +142,10 @@ losmg_apply_block_power_menu_on_keyguard() {
     local repo="$top/frameworks/base"
     [ -f "$p" ] || error_exit "patch block power menu ausente: $p"
     if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "Block power menu on keyguard ja aplicado, skipping" "#" "$YELLOW"
+        :
     elif git -C "$repo" apply --check "$p" 2>/dev/null; then
         git -C "$repo" apply "$p" || error_exit "falha ao bloquear power menu na keyguard"
-        print_header "Power menu na keyguard bloqueado" "#" "$GREEN"
+        :
     else
         error_exit "conflito no patch de block power menu on keyguard"
     fi
@@ -139,10 +157,10 @@ losmg_apply_hide_keyguard_status_bar() {
     local repo="$top/frameworks/base"
     [ -f "$p" ] || error_exit "patch hide keyguard status bar ausente: $p"
     if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
-        print_header "Hide keyguard status bar ja aplicado, skipping" "#" "$YELLOW"
+        :
     elif git -C "$repo" apply --check "$p" 2>/dev/null; then
         git -C "$repo" apply "$p" || error_exit "falha ao ocultar status bar da keyguard"
-        print_header "Status bar da keyguard ocultada" "#" "$GREEN"
+        :
     else
         error_exit "conflito no patch de hide keyguard status bar"
     fi
@@ -153,7 +171,7 @@ losmg_apply_all() (
     top="$(gettop 2>/dev/null)"; top="${top:-$PWD}"
     cd "$top" || exit 1
 
-    echo -e "${GREEN}[LOSMG] aplicando patches em $top${RESET}"
+:
 
     patch_signature_spoofing
     patch_version_mk
@@ -163,10 +181,11 @@ losmg_apply_all() (
     losmg_apply_media_controller_leak "$top"
     losmg_apply_block_power_menu_on_keyguard "$top"
     losmg_apply_hide_keyguard_status_bar "$top"
+    losmg_apply_audio_service_voice_call_sync "$top"
     losmg_setup_sepolicy_vndr "$top"
     losmg_apply_launcher3_recents "$top"
 
-    echo -e "${GREEN}[LOSMG] concluído${RESET}"
+:
 )
 
 # Para aplicar automaticamente no `source build/envsetup.sh`, descomente:
