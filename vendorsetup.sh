@@ -59,6 +59,36 @@ apply_launcher3_recents() {
     done
 }
 
+clonar_hals() {
+    local org=https://github.com/WF-DT-Sapphire
+    local repo branch path remote_atual
+
+    while IFS='|' read -r repo branch path; do
+        [[ -n $path ]] || continue
+
+        if [[ -d "$path/.git" ]]; then
+            remote_atual="$(git -C "$path" remote get-url origin 2>/dev/null)"
+            [[ $remote_atual == *WF-DT-Sapphire* ]] || \
+                echo "${BOLD}aviso: $path existe mas o remote é $remote_atual${RESET}"
+            continue
+        fi
+
+        echo "${BOLD}-> ${path}${RESET} (${repo} @ ${branch})"
+        git clone -q --depth 1 -b "$branch" "$org/$repo.git" "$path" || \
+            error_exit "falha ao clonar $path"
+    done <<'EOF'
+android_hardware_qcom-caf_common        lineage-23.2            hardware/qcom-caf/common
+vendor_qcom_opensource_agm              lineage-23.2-caf-sm6225 hardware/qcom-caf/sm6225/audio/agm
+vendor_qcom_opensource_arpal-lx         lineage-23.2-caf-sm6225 hardware/qcom-caf/sm6225/audio/pal
+hardware_qcom_audio                     lineage-22.0-caf-sm6225 hardware/qcom-caf/sm6225/audio/primary-hal
+hardware_qcom_media                     lineage-23.2-caf-sm6225 hardware/qcom-caf/sm6225/media
+hardware_qcom_display                   lineage-22.0-caf-sm6225 hardware/qcom-caf/sm6225/display
+vendor_qcom_opensource_data-ipa-cfg-mgr lineage-23.2-caf-sm6225 hardware/qcom-caf/sm6225/data-ipa-cfg-mgr
+vendor_qcom_opensource_dataipa          lineage-23.2-caf-sm6225 hardware/qcom-caf/sm6225/dataipa
+device_qcom_sepolicy_vndr               lineage-23.2-caf-sm6225 device/qcom/sepolicy_vndr/sm6225
+EOF
+}
+
 setup_sepolicy_vndr() {
     local f="$1/device/qcom/sepolicy_vndr/SEPolicy.mk"
 
@@ -73,6 +103,8 @@ apply_all() (
     top="$(gettop 2>/dev/null)"
     top="${top:-$PWD}"
     cd "$top" || exit 1
+
+    clonar_hals
 
     for entry in "${LOSMG_PATCHES[@]}"; do
         IFS='|' read -r repo patch nome <<< "$entry"
