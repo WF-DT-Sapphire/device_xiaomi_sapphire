@@ -43,7 +43,6 @@ vendor.audio.flac.sw.decoder.24bit=true
 vendor.audio.gsl.shmem.dmaheap.uncached=true
 vendor.audio.hal.boot.timeout.ms=20000
 vendor.audio.hal.output.suspend.supported=true
-vendor.audio.hw.aac.encoder=false
 vendor.audio.offload.buffer.size.kb=32
 vendor.audio.offload.gapless.enabled=true
 vendor.audio.offload.multiaac.enable=true
@@ -59,7 +58,6 @@ vendor.audio.use.sw.mpegh.decoder=true
 vendor.audio.volume.headset.gain.depcal=true
 vendor.audio_hal.in_period_size=144
 vendor.audio_hal.period_multiplier=3
-vendor.audio_hal.period_size=192
 vendor.voice.path.for.pcm.voip=true
 ro.vendor.audio.identify_low_end_device=false
 
@@ -123,7 +121,6 @@ ro.vendor.audio.game.mode=true
 
 # Bluetooth
 persist.bluetooth.a2dp_offload.disabled=false
-persist.vendor.bt.a2dp_offload_cap=sbc-aptx-aptxtws-aptxhd-aac-ldac
 persist.vendor.qcom.bluetooth.a2dp_offload_cap=sbc-aptx-aptxtws-aptxhd-aac-ldac-aptxadaptive 
 persist.vendor.qcom.bluetooth.aac_frm_ctl.enabled=true
 persist.vendor.qcom.bluetooth.aac_vbr_ctl.enabled=true
@@ -136,8 +133,6 @@ ro.vendor.bluetooth.wipower=false
 
 # Camera
 camera.disable_zsl_mode=1
-sys.haptic.ignoreWhenCamera=true
-sys.haptic.unblockWhenCamera=true
 
 # Charger
 persist.vendor.quick.charge=1
@@ -163,8 +158,6 @@ drm.service.enabled=true
 
 # Display
 debug.mdpcomp.logs=0
-debug.sf.enable_hwc_vds=0
-debug.sf.latch_unsignaled=0
 debug.sf.auto_latch_unsignaled=1
 debug.sf.enable_transaction_tracing=false
 debug.sf.defer_refresh_rate_when_off=1
@@ -229,7 +222,6 @@ vendor.display.svi.config_path=/vendor/etc/SVIConfig.xml
 ro.vendor.display.sensortype=2
 vendor.display.qdcm.disable_factory_mode=1
 vendor.display.qdcm.mode_combine=1
-debug.sdm.support_writeback=0
 
 # Displayfeature
 ro.vendor.all_modes.colorpick_adjust=true
@@ -237,7 +229,6 @@ ro.vendor.bcbc.enable=true
 ro.vendor.cabc.enable=false
 ro.vendor.colorpick_adjust=true
 ro.vendor.histogram.enable=true
-ro.vendor.mi_sf.aosp_vrr_support=false
 ro.vendor.whitepoint_calibration_enable=true
 ro.vendor.xiaomi.bl.poll=true
 sys.displayfeature_hidl=true
