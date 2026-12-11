@@ -5,14 +5,35 @@ ro.launcher.blur.appLaunch=0
 af.fast_track_multiplier=1
 audio.deep_buffer.media=true
 audio.offload.min.duration.secs=30
+audio.sys.mute.latency.factor=2
+audio.sys.offload.pstimeout.secs=3
 ro.af.client_heap_size_kbyte=7168
+ro.config.safe_media_volume_index=10
+aaudio.hw_burst_min_usec=2000
+aaudio.mmap_exclusive_policy=2
 audio.offload.video=true
+audio.sys.noisy.broadcast.delay=500
+audio.sys.routing.latency=0
+ro.vendor.audio.ring.filter=false
+vendor.audio.flac.sw.decoder.24bit=true
+vendor.audio.hw.aac.encoder=true
+vendor.audio.offload.buffer.size.kb=32
+vendor.audio.offload.multiaac.enable=true
+vendor.audio.parser.ip.buffer.size=262144
+vendor.audio.tunnel.encode=false
+vendor.audio.use.sw.alac.decoder=true
+vendor.audio.use.sw.ape.decoder=true
 vendor.audio_hal.period_size=192
+vendor.voice.path.for.pcm.voip=true
 
 # Netflix
 ro.netflix.bsp_rev=Q6115-31409-1
+ro.netflix.channel=004ee050-1a17-11e9-bb61-6f1da27fb55b
+ro.netflix.signup=1
 
 # Spotify
+ro.csc.spotify.music.partnerid=xiaomi_mobile
+ro.csc.spotify.music.referrerid=xiaomi_mobile
 
 # Bluetooth
 bluetooth.device_id.vendor_id=0x001D
@@ -40,17 +61,24 @@ bluetooth.profile.pan.nap.enabled=true
 bluetooth.profile.pan.panu.enabled=true
 bluetooth.profile.pbap.server.enabled=true
 bluetooth.profile.vcp.controller.enabled=false
+persist.vendor.bt.a2dp.samplerate=true
 
 # Display
 debug.sf.enable_gl_backpressure=0
+persist.vendor.adapt.sampler=true
 
 # Media
 media.stagefright.audio.deep=false
+persist.mm.enable.prefetch=true
 
 # Remote Provisioning
+remote_provisioning.enable_rkpd=true
 remote_provisioning.hostname=remoteprovisioning.googleapis.com
 
 # Radio
+persist.vendor.radio.enable_temp_dds=true
+ro.vendor.radio.fastdormancy=true
+ro.vendor.radio.features_common=3
 
 # lmkd
 # AOSP default is 700. At 70, a short full stall already counts as critical
@@ -58,6 +86,7 @@ remote_provisioning.hostname=remoteprovisioning.googleapis.com
 ro.lmk.psi_complete_stall_ms=700
 
 # FS-verity
+ro.apk_verity.mode=2
 
 dalvik.vm.boot-dex2oat-cpu-set=0,1,2,3
 dalvik.vm.image-dex2oat-cpu-set=0,1,2,3
