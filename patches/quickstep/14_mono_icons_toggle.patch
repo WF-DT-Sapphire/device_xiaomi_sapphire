@@ -58,7 +58,7 @@ index 0295ae75d9..2a2e8de221 100644
          @JvmField val SHOW_DESKTOP_LABELS = backedUpItem("pref_desktop_show_labels", true)
          @JvmField val SHOW_DRAWER_LABELS = backedUpItem("pref_drawer_show_labels", true)
 diff --git a/src/com/android/launcher3/graphics/theme/ThemePreference.kt b/src/com/android/launcher3/graphics/theme/ThemePreference.kt
-index 3f8f102fda..17ba325264 100644
+index 3f8f102fda..af105e4606 100644
 --- a/src/com/android/launcher3/graphics/theme/ThemePreference.kt
 +++ b/src/com/android/launcher3/graphics/theme/ThemePreference.kt
 @@ -59,10 +59,19 @@ private constructor(
@@ -82,17 +82,14 @@ index 3f8f102fda..17ba325264 100644
          if (currentValue == null && oldValue != null) {
              prefs.put(THEME_ID, oldValue.toString())
              currentValue = oldValue
-@@ -70,6 +79,20 @@ private constructor(
+@@ -70,6 +79,17 @@ private constructor(
          // Delete old keys from preference, after the one-time migration is complete
          if (oldValue != null)
              prefs.remove(*(legacyThemeKeys.values + LEGACY_MONO_THEME_ICON).toTypedArray())
 +        prefs.addListener(
 +            object : com.android.launcher3.LauncherPrefChangeListener {
-+                override fun onSharedPreferenceChanged(
-+                    sharedPreferences: android.content.SharedPreferences,
-+                    key: String,
-+                ) {
-+                    if (key == LauncherPrefs.MONO_ICONS.getSharedPrefKey()) {
++                override fun onPrefChanged(key: String) {
++                    if (key == LauncherPrefs.MONO_ICONS.sharedPrefKey) {
 +                        setValue(
 +                            if (prefs.get(LauncherPrefs.MONO_ICONS)) MONO_THEME_VALUE else null)
 +                    }
