@@ -1,0 +1,40 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/HeadsUpStyleProvider.kt b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/HeadsUpStyleProvider.kt
+index d567a94a1641..5779a8c87106 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/HeadsUpStyleProvider.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/HeadsUpStyleProvider.kt
+@@ -16,7 +16,11 @@
+ 
+ package com.android.systemui.statusbar.notification.row
+ 
++import android.os.SystemProperties
++import android.os.UserHandle
++import android.provider.Settings
+ import com.android.systemui.statusbar.data.repository.StatusBarModeRepositoryStore
++import com.android.systemui.util.settings.SystemSettings
+ import javax.inject.Inject
+ 
+ /**
+@@ -29,11 +33,20 @@ interface HeadsUpStyleProvider {
+ 
+ class HeadsUpStyleProviderImpl
+ @Inject
+-constructor(private val statusBarModeRepositoryStore: StatusBarModeRepositoryStore) :
+-    HeadsUpStyleProvider {
++constructor(
++    private val statusBarModeRepositoryStore: StatusBarModeRepositoryStore,
++    private val systemSettings: SystemSettings,
++) : HeadsUpStyleProvider {
+ 
+     override fun shouldApplyCompactStyle(): Boolean {
+-        return isInImmersiveMode()
++        return isInImmersiveMode() ||
++            SystemProperties.getBoolean(
++                "persist.sys.compact_heads_up_notification.always_show", false) ||
++            Settings.System.getIntForUser(
++                systemSettings.getContentResolver(),
++                Settings.System.COMPACT_HEADS_UP_NOTIFICATION,
++                1,
++                UserHandle.USER_CURRENT) == 1
+     }
+ 
+     private fun isInImmersiveMode() =

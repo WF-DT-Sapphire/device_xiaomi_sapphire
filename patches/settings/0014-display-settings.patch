@@ -1,0 +1,420 @@
+diff --git a/res/values-pt-rBR/compact_heads_up_strings.xml b/res/values-pt-rBR/compact_heads_up_strings.xml
+new file mode 100644
+index 00000000000..a0018acac3f
+--- /dev/null
++++ b/res/values-pt-rBR/compact_heads_up_strings.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="compact_heads_up_title">Notificações pop-up compactas</string>
++    <string name="compact_heads_up_summary">Mostrar as notificações pop-up como um banner compacto de uma linha</string>
++</resources>
+diff --git a/res/values-pt-rBR/display_extreme_strings.xml b/res/values-pt-rBR/display_extreme_strings.xml
+new file mode 100644
+index 00000000000..c4b329d3653
+--- /dev/null
++++ b/res/values-pt-rBR/display_extreme_strings.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="extreme_refresh_rate_title">Taxa de atualização extrema</string>
++    <string name="extreme_refresh_rate_summary">Forçar a maior taxa de atualização para todos os apps</string>
++    <string name="extreme_refresh_rate_warning">O sistema sempre usará a maior taxa de atualização, ignorando sua escolha e a preferência dos apps. Apps que exigem uma taxa específica podem se comportar de forma anormal.</string>
++    <string name="extreme_refresh_rate_confirm_title">Confirmar antes de ativar</string>
++    <string name="floating_rotation_button_title">Botão de rotação flutuante</string>
++    <string name="floating_rotation_button_summary">Mostrar um botão de rotação flutuante quando o dispositivo for rotacionado</string>
++</resources>
+diff --git a/res/values/compact_heads_up_strings.xml b/res/values/compact_heads_up_strings.xml
+new file mode 100644
+index 00000000000..2e2348880f9
+--- /dev/null
++++ b/res/values/compact_heads_up_strings.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="compact_heads_up_title">Compact heads-up notifications</string>
++    <string name="compact_heads_up_summary">Show pop-up notifications as a compact one-line banner</string>
++</resources>
+diff --git a/res/values/display_extreme_strings.xml b/res/values/display_extreme_strings.xml
+new file mode 100644
+index 00000000000..d5ff5f5ceee
+--- /dev/null
++++ b/res/values/display_extreme_strings.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="extreme_refresh_rate_title">Extreme refresh rate</string>
++    <string name="extreme_refresh_rate_summary">Force highest refresh rate for all apps</string>
++    <string name="extreme_refresh_rate_warning">This will ensure system select highest refresh rate, ignoring user selected and app preferred options. Apps that require specific refresh rate may run abnormally.</string>
++    <string name="extreme_refresh_rate_confirm_title">Confirm before enabling</string>
++    <string name="floating_rotation_button_title">Floating rotate button</string>
++    <string name="floating_rotation_button_summary">Show a floating rotate button when device is rotated</string>
++</resources>
+diff --git a/res/xml/configure_notification_settings.xml b/res/xml/configure_notification_settings.xml
+index a9bc5419bdf..fca785dcd3d 100644
+--- a/res/xml/configure_notification_settings.xml
++++ b/res/xml/configure_notification_settings.xml
+@@ -233,6 +233,14 @@
+             android:title="@string/heads_up_notifications_enabled_title"
+             android:summary="@string/heads_up_notifications_enabled_summary" />
+ 
++        <SwitchPreferenceCompat
++            android:key="compact_heads_up_notification"
++            android:order="31"
++            android:persistent="false"
++            android:title="@string/compact_heads_up_title"
++            android:summary="@string/compact_heads_up_summary"
++            settings:controller="com.android.settings.notification.CompactHeadsUpPreferenceController" />
++
+         <!-- Notification lights -->
+         <lineageos.preference.LineagePartsPreference
+             android:key="notification_lights"
+diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
+index 05e7c2ab992..527797b00e8 100644
+--- a/res/xml/display_settings.xml
++++ b/res/xml/display_settings.xml
+@@ -161,6 +161,13 @@
+             Standard auto-rotation preference that will be shown when device state based
+             auto-rotation settings are NOT available.
+           -->
++        <SwitchPreferenceCompat
++            android:key="enable_rotation_button"
++            android:persistent="false"
++            android:title="@string/floating_rotation_button_title"
++            android:summary="@string/floating_rotation_button_summary"
++            settings:controller="com.android.settings.display.FloatingRotationButtonPreferenceController" />
++
+         <SwitchPreferenceCompat
+             android:key="auto_rotate"
+             android:title="@string/accelerometer_title"
+@@ -214,6 +221,12 @@
+             android:title="@string/peak_refresh_rate_title"
+             android:summary="@string/peak_refresh_rate_summary"
+             settings:controller="com.android.settings.display.PeakRefreshRatePreferenceController"/>
++        <SwitchPreferenceCompat
++            android:key="extreme_refresh_rate"
++            android:persistent="false"
++            android:title="@string/extreme_refresh_rate_title"
++            android:summary="@string/extreme_refresh_rate_summary"
++            settings:controller="com.android.settings.display.ExtremeRefreshRatePreferenceController" />
+ 
+         <SwitchPreferenceCompat
+             android:key="show_operator_name"
+diff --git a/res/xml/system_dashboard_fragment.xml b/res/xml/system_dashboard_fragment.xml
+index 2bef02855dc..9358b664cb2 100644
+--- a/res/xml/system_dashboard_fragment.xml
++++ b/res/xml/system_dashboard_fragment.xml
+@@ -82,7 +82,6 @@
+         android:order="-250"
+         android:fragment="com.android.settings.gestures.GestureSettings"
+         settings:controller="com.android.settings.gestures.GesturesSettingPreferenceController"/>
+-
+     <Preference
+         android:key="date_time_settings"
+         android:title="@string/date_and_time"
+diff --git a/src/com/android/settings/applications/AppStateClonedAppsBridge.java b/src/com/android/settings/applications/AppStateClonedAppsBridge.java
+index de0251dfffb..bef614cc514 100644
+--- a/src/com/android/settings/applications/AppStateClonedAppsBridge.java
++++ b/src/com/android/settings/applications/AppStateClonedAppsBridge.java
+@@ -22,6 +22,7 @@ import static com.android.settingslib.applications.ApplicationsState.AppEntry;
+ import static com.android.settingslib.applications.ApplicationsState.AppFilter;
+ 
+ import android.content.Context;
++import android.content.pm.ApplicationInfo;
+ import android.util.Log;
+ 
+ import com.android.settings.Utils;
+@@ -74,9 +75,11 @@ public class AppStateClonedAppsBridge extends AppStateBaseBridge{
+ 
+     @Override
+     protected void updateExtraInfo(AppEntry app, String pkg, int uid) {
+-        // Display package if allowlisted but not yet cloned.
+-        // Or if the app is present in clone profile alongwith being in allowlist.
+-        if (mAllowedApps.contains(pkg)
++        // Display every user-downloaded app (non-system), plus allowlisted
++        // system apps, if not yet cloned. Cloned entries stay visible.
++        final boolean isUserApp =
++                (app.info.flags & ApplicationInfo.FLAG_SYSTEM) == 0;
++        if ((isUserApp || mAllowedApps.contains(pkg))
+                 && ((!mCloneProfileApps.contains(pkg) || (app.isClonedProfile())))) {
+             app.extraInfo = Boolean.TRUE;
+         } else {
+diff --git a/src/com/android/settings/applications/ClonedAppsPreferenceController.java b/src/com/android/settings/applications/ClonedAppsPreferenceController.java
+index d134ceccd88..d00b614ece4 100644
+--- a/src/com/android/settings/applications/ClonedAppsPreferenceController.java
++++ b/src/com/android/settings/applications/ClonedAppsPreferenceController.java
+@@ -80,28 +80,28 @@ public class ClonedAppsPreferenceController extends BasePreferenceController
+ 
+             @Override
+             protected Integer[] doInBackground(Void... unused) {
+-                // Get list of allowlisted cloneable apps.
+-                List<String> cloneableApps = Arrays.asList(
+-                        mContext.getResources().getStringArray(
+-                                com.android.internal.R.array.cloneable_apps));
+-                List<String> primaryUserApps = mContext.getPackageManager()
+-                        .getInstalledPackagesAsUser(/* flags*/ 0, UserHandle.myUserId()).stream()
+-                        .map(x -> x.packageName).toList();
+-                // Count number of installed apps in system user.
+-                int availableAppsCount = (int) cloneableApps.stream()
+-                        .filter(x -> primaryUserApps.contains(x)).count();
++                // Count every user-downloaded (non-system) app as cloneable.
++                List<android.content.pm.PackageInfo> primaryPkgs =
++                        mContext.getPackageManager().getInstalledPackagesAsUser(
++                                /* flags*/ 0, UserHandle.myUserId());
++                int availableAppsCount = (int) primaryPkgs.stream()
++                        .filter(x -> (x.applicationInfo.flags
++                                & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0)
++                        .count();
+ 
+                 int cloneUserId = Utils.getCloneUserId(mContext);
+                 if (cloneUserId == -1) {
+                     return new Integer[]{0, availableAppsCount};
+                 }
+                 // Get all apps in clone profile if present.
+-                List<String> cloneProfileApps = mContext.getPackageManager()
+-                        .getInstalledPackagesAsUser(/* flags*/ 0, cloneUserId).stream()
+-                        .map(x -> x.packageName).toList();
+-                // Count number of allowlisted app present in clone profile.
+-                int clonedAppsCount = (int) cloneableApps.stream()
+-                        .filter(x -> cloneProfileApps.contains(x)).count();
++                List<android.content.pm.PackageInfo> clonePkgs =
++                        mContext.getPackageManager().getInstalledPackagesAsUser(
++                                /* flags*/ 0, cloneUserId);
++                // Count cloned user apps.
++                int clonedAppsCount = (int) clonePkgs.stream()
++                        .filter(x -> (x.applicationInfo.flags
++                                & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0)
++                        .count();
+ 
+                 return new Integer[]{clonedAppsCount, availableAppsCount - clonedAppsCount};
+             }
+diff --git a/src/com/android/settings/display/ExtremeRefreshRatePreferenceController.java b/src/com/android/settings/display/ExtremeRefreshRatePreferenceController.java
+new file mode 100644
+index 00000000000..6369ed1a7a4
+--- /dev/null
++++ b/src/com/android/settings/display/ExtremeRefreshRatePreferenceController.java
+@@ -0,0 +1,92 @@
++package com.android.settings.display;
++
++import android.content.Context;
++import android.os.UserHandle;
++import android.provider.Settings;
++
++import androidx.appcompat.app.AlertDialog;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceScreen;
++
++import com.android.settings.R;
++import com.android.settings.core.TogglePreferenceController;
++
++public class ExtremeRefreshRatePreferenceController extends TogglePreferenceController {
++
++    public ExtremeRefreshRatePreferenceController(Context context, String key) {
++        super(context, key);
++    }
++
++    private Preference mPreference;
++    private Preference mPeakPreference;
++    private Preference mMaxPreference;
++    private Preference mMinPreference;
++
++    @Override
++    public void displayPreference(PreferenceScreen screen) {
++        super.displayPreference(screen);
++        mPreference = screen.findPreference(getPreferenceKey());
++        mPeakPreference = screen.findPreference("peak_refresh_rate");
++        mMaxPreference = screen.findPreference("max_refresh_rate");
++        mMinPreference = screen.findPreference("min_refresh_rate");
++    }
++
++    @Override
++    public void updateState(Preference preference) {
++        super.updateState(preference);
++        updateHzDependents();
++    }
++
++    private void updateHzDependents() {
++        boolean enabled = !isChecked();
++        if (mPeakPreference != null) {
++            mPeakPreference.setEnabled(enabled);
++        }
++        if (mMaxPreference != null) {
++            mMaxPreference.setEnabled(enabled);
++        }
++        if (mMinPreference != null) {
++            mMinPreference.setEnabled(enabled);
++        }
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return AVAILABLE;
++    }
++
++    @Override
++    public boolean isChecked() {
++        return Settings.System.getIntForUser(mContext.getContentResolver(),
++                Settings.System.EXTREME_REFRESH_RATE, 0, UserHandle.USER_CURRENT) == 1;
++    }
++
++    @Override
++    public boolean setChecked(boolean isChecked) {
++        if (!isChecked) {
++            Settings.System.putIntForUser(mContext.getContentResolver(),
++                    Settings.System.EXTREME_REFRESH_RATE, 0, UserHandle.USER_CURRENT);
++            updateHzDependents();
++            return true;
++        }
++        new AlertDialog.Builder(mContext)
++                .setTitle(R.string.extreme_refresh_rate_confirm_title)
++                .setMessage(R.string.extreme_refresh_rate_warning)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
++                    Settings.System.putIntForUser(mContext.getContentResolver(),
++                            Settings.System.EXTREME_REFRESH_RATE, 1, UserHandle.USER_CURRENT);
++                    if (mPreference != null) {
++                        updateState(mPreference);
++                    }
++                    updateHzDependents();
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++        return isChecked();
++    }
++
++    @Override
++    public int getSliceHighlightMenuRes() {
++        return 0;
++    }
++}
+diff --git a/src/com/android/settings/display/FloatingRotationButtonPreferenceController.java b/src/com/android/settings/display/FloatingRotationButtonPreferenceController.java
+new file mode 100644
+index 00000000000..34267429150
+--- /dev/null
++++ b/src/com/android/settings/display/FloatingRotationButtonPreferenceController.java
+@@ -0,0 +1,38 @@
++package com.android.settings.display;
++
++import android.content.Context;
++import android.os.UserHandle;
++import android.provider.Settings;
++
++import com.android.settings.core.TogglePreferenceController;
++
++public class FloatingRotationButtonPreferenceController extends TogglePreferenceController {
++
++    public FloatingRotationButtonPreferenceController(Context context, String key) {
++        super(context, key);
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return AVAILABLE;
++    }
++
++    @Override
++    public boolean isChecked() {
++        return Settings.System.getIntForUser(mContext.getContentResolver(),
++                Settings.System.ENABLE_ROTATION_BUTTON, 1, UserHandle.USER_CURRENT) == 1;
++    }
++
++    @Override
++    public boolean setChecked(boolean isChecked) {
++        Settings.System.putIntForUser(mContext.getContentResolver(),
++                Settings.System.ENABLE_ROTATION_BUTTON, isChecked ? 1 : 0,
++                UserHandle.USER_CURRENT);
++        return true;
++    }
++
++    @Override
++    public int getSliceHighlightMenuRes() {
++        return 0;
++    }
++}
+diff --git a/src/com/android/settings/display/MinRefreshRatePreferenceController.java b/src/com/android/settings/display/MinRefreshRatePreferenceController.java
+index b9c63040f26..c8b9453872b 100644
+--- a/src/com/android/settings/display/MinRefreshRatePreferenceController.java
++++ b/src/com/android/settings/display/MinRefreshRatePreferenceController.java
+@@ -91,6 +91,8 @@ public class MinRefreshRatePreferenceController extends BasePreferenceController
+         if (index < 0) index = 0;
+         mListPreference.setValueIndex(index);
+         mListPreference.setSummary(mListPreference.getEntries()[index]);
++        mListPreference.setEnabled(Settings.System.getInt(mContext.getContentResolver(),
++                Settings.System.EXTREME_REFRESH_RATE, 0) != 1);
+     }
+ 
+     @Override
+diff --git a/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java b/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java
+index 9acf6c1125f..86ea4917277 100644
+--- a/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java
++++ b/src/com/android/settings/display/PeakRefreshRateListPreferenceController.java
+@@ -122,6 +122,8 @@ public class PeakRefreshRateListPreferenceController extends BasePreferenceContr
+         if (index < 0) index = 0;
+         mListPreference.setValueIndex(index);
+         mListPreference.setSummary(mListPreference.getEntries()[index]);
++        mListPreference.setEnabled(Settings.System.getInt(mContext.getContentResolver(),
++                Settings.System.EXTREME_REFRESH_RATE, 0) != 1);
+     }
+ 
+     @Override
+diff --git a/src/com/android/settings/display/PeakRefreshRatePreferenceController.java b/src/com/android/settings/display/PeakRefreshRatePreferenceController.java
+index 740a726a5f8..12b0c0d8f48 100644
+--- a/src/com/android/settings/display/PeakRefreshRatePreferenceController.java
++++ b/src/com/android/settings/display/PeakRefreshRatePreferenceController.java
+@@ -121,6 +121,13 @@ public class PeakRefreshRatePreferenceController extends TogglePreferenceControl
+                 mContext.getContentResolver(), Settings.System.PEAK_REFRESH_RATE, peakRefreshRate);
+     }
+ 
++    @Override
++    public void updateState(Preference preference) {
++        super.updateState(preference);
++        preference.setEnabled(Settings.System.getInt(
++                mContext.getContentResolver(), Settings.System.EXTREME_REFRESH_RATE, 0) != 1);
++    }
++
+     @Override
+     public int getSliceHighlightMenuRes() {
+         return R.string.menu_key_display;
+diff --git a/src/com/android/settings/notification/CompactHeadsUpPreferenceController.java b/src/com/android/settings/notification/CompactHeadsUpPreferenceController.java
+new file mode 100644
+index 00000000000..7b0ce28c8d1
+--- /dev/null
++++ b/src/com/android/settings/notification/CompactHeadsUpPreferenceController.java
+@@ -0,0 +1,38 @@
++package com.android.settings.notification;
++
++import android.content.Context;
++import android.os.UserHandle;
++import android.provider.Settings;
++
++import com.android.settings.core.TogglePreferenceController;
++
++public class CompactHeadsUpPreferenceController extends TogglePreferenceController {
++
++    public CompactHeadsUpPreferenceController(Context context, String key) {
++        super(context, key);
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return AVAILABLE;
++    }
++
++    @Override
++    public boolean isChecked() {
++        return Settings.System.getIntForUser(mContext.getContentResolver(),
++                Settings.System.COMPACT_HEADS_UP_NOTIFICATION, 1, UserHandle.USER_CURRENT) == 1;
++    }
++
++    @Override
++    public boolean setChecked(boolean isChecked) {
++        Settings.System.putIntForUser(mContext.getContentResolver(),
++                Settings.System.COMPACT_HEADS_UP_NOTIFICATION, isChecked ? 1 : 0,
++                UserHandle.USER_CURRENT);
++        return true;
++    }
++
++    @Override
++    public int getSliceHighlightMenuRes() {
++        return 0;
++    }
++}

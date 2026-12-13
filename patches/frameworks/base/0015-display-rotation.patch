@@ -1,0 +1,160 @@
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index 36e2193cec11..e1ee2a2ae3e6 100644
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -5366,6 +5366,61 @@ public final class Settings {
+         @Readable
+         public static final String PEAK_REFRESH_RATE = "peak_refresh_rate";
+ 
++        /**
++         * Whether to enable extreme refresh rate (forces the highest supported rate).
++         * @hide
++         */
++        public static final String EXTREME_REFRESH_RATE = "extreme_refresh_rate";
++
++        /**
++         * Whether to show the floating rotation button when the device is rotated.
++         * @hide
++         */
++        public static final String ENABLE_ROTATION_BUTTON = "enable_rotation_button";
++
++        /**
++         * Whether to always show heads-up notifications in compact style.
++         * @hide
++         */
++        public static final String COMPACT_HEADS_UP_NOTIFICATION = "compact_heads_up_notification";
++
++        /**
++         * Lockscreen Media Art
++         * @hide
++         */
++        @Readable
++        public static final String LS_MEDIA_ART_ENABLED = "ls_media_art_enabled";
++
++        /**
++         * @hide
++         */
++        @Readable
++        public static final String AMBIENT_MEDIA_ART_ENABLED = "ambient_media_art_enabled";
++
++        /**
++         * @hide
++         */
++        @Readable
++        public static final String LS_MEDIA_ART_FILTER = "ls_media_art_filter";
++
++        /**
++         * @hide
++         */
++        @Readable
++        public static final String LS_MEDIA_ART_FADE_LEVEL = "ls_media_art_fade_level";
++
++        /**
++         * @hide
++         */
++        @Readable
++        public static final String LS_MEDIA_ART_BLUR_LEVEL = "ls_media_art_blur_level";
++
++        /**
++         * @hide
++         */
++        @Readable
++        public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND = "status_bar_show_dynamic_island";
++
+         /**
+          * Control lock behavior on fold
+          *
+@@ -7246,6 +7301,7 @@ public final class Settings {
+         public static final Uri CONTENT_URI =
+             Uri.parse("content://" + AUTHORITY + "/secure");
+ 
++
+         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
+         private static final ContentProviderHolder sProviderHolder =
+                 new ContentProviderHolder(CONTENT_URI);
+@@ -13921,6 +13977,7 @@ public final class Settings {
+         @Readable
+         public static final String NOTIFICATION_BUBBLES = "notification_bubbles";
+ 
++
+         /**
+          * Whether users are allowed to add more users or guest from lockscreen.
+          * <p>
+diff --git a/packages/SettingsProvider/src/android/provider/settings/validators/SystemSettingsValidators.java b/packages/SettingsProvider/src/android/provider/settings/validators/SystemSettingsValidators.java
+index a8d1f9f10e78..ed3b4c06bcf3 100644
+--- a/packages/SettingsProvider/src/android/provider/settings/validators/SystemSettingsValidators.java
++++ b/packages/SettingsProvider/src/android/provider/settings/validators/SystemSettingsValidators.java
+@@ -271,6 +271,9 @@ public class SystemSettingsValidators {
+         VALIDATORS.put(System.SCREEN_FLASH_NOTIFICATION, BOOLEAN_VALIDATOR);
+         VALIDATORS.put(System.SCREEN_FLASH_NOTIFICATION_COLOR, ANY_INTEGER_VALIDATOR);
+         VALIDATORS.put(System.PEAK_REFRESH_RATE, NON_NEGATIVE_FLOAT_VALIDATOR);
++        VALIDATORS.put(System.EXTREME_REFRESH_RATE, BOOLEAN_VALIDATOR);
++        VALIDATORS.put(System.ENABLE_ROTATION_BUTTON, BOOLEAN_VALIDATOR);
++        VALIDATORS.put(System.COMPACT_HEADS_UP_NOTIFICATION, BOOLEAN_VALIDATOR);
+         VALIDATORS.put(System.MIN_REFRESH_RATE, NON_NEGATIVE_FLOAT_VALIDATOR);
+         VALIDATORS.put(System.NOTIFICATION_COOLDOWN_ENABLED, BOOLEAN_VALIDATOR);
+         VALIDATORS.put(System.NOTIFICATION_COOLDOWN_ALL, BOOLEAN_VALIDATOR);
+diff --git a/packages/SystemUI/shared/src/com/android/systemui/shared/rotation/RotationButtonController.java b/packages/SystemUI/shared/src/com/android/systemui/shared/rotation/RotationButtonController.java
+index 29753ed6bdc7..8581189307ca 100644
+--- a/packages/SystemUI/shared/src/com/android/systemui/shared/rotation/RotationButtonController.java
++++ b/packages/SystemUI/shared/src/com/android/systemui/shared/rotation/RotationButtonController.java
+@@ -482,6 +482,12 @@ public class RotationButtonController {
+             return;
+         }
+ 
++        if (Settings.System.getInt(mContext.getContentResolver(),
++                Settings.System.ENABLE_ROTATION_BUTTON, 1) != 1) {
++            setRotateSuggestionButtonState(false /* visible */);
++            return;
++        }
++
+         boolean isUserSetupComplete = Settings.Secure.getInt(mContext.getContentResolver(),
+                 Settings.Secure.USER_SETUP_COMPLETE, 0) != 0;
+         if (!isUserSetupComplete && OEM_DISALLOW_ROTATION_IN_SUW) {
+diff --git a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+index b14448356585..0df1809b9380 100644
+--- a/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
++++ b/services/core/java/com/android/server/display/mode/DisplayModeDirector.java
+@@ -955,6 +955,8 @@ public class DisplayModeDirector {
+                 Settings.System.getUriFor(Settings.System.PEAK_REFRESH_RATE);
+         private final Uri mMinRefreshRateSetting =
+                 Settings.System.getUriFor(Settings.System.MIN_REFRESH_RATE);
++        private final Uri mExtremeRefreshRateSetting =
++                Settings.System.getUriFor(Settings.System.EXTREME_REFRESH_RATE);
+         private final Uri mLowPowerModeSetting =
+                 Settings.Global.getUriFor(Settings.Global.LOW_POWER_MODE);
+         private final Uri mMatchContentFrameRateSetting =
+@@ -1024,6 +1026,8 @@ public class DisplayModeDirector {
+             final ContentResolver cr = mContext.getContentResolver();
+             mInjector.registerPeakRefreshRateObserver(cr, this);
+             mInjector.registerMinRefreshRateObserver(cr, this);
++            cr.registerContentObserver(mExtremeRefreshRateSetting, false, this,
++                    UserHandle.USER_ALL);
+             cr.registerContentObserver(mLowPowerModeSetting, /* notifyDescendants= */ false, this,
+                     UserHandle.USER_ALL);
+             cr.registerContentObserver(mMatchContentFrameRateSetting,
+@@ -1066,7 +1070,8 @@ public class DisplayModeDirector {
+         @Override
+         public void onChange(boolean selfChange, Uri uri, int userId) {
+             synchronized (mLock) {
+-                if (mPeakRefreshRateSetting.equals(uri) || mMinRefreshRateSetting.equals(uri)) {
++                if (mPeakRefreshRateSetting.equals(uri) || mMinRefreshRateSetting.equals(uri)
++                        || mExtremeRefreshRateSetting.equals(uri)) {
+                     updateRefreshRateSettingLocked();
+                 } else if (mLowPowerModeSetting.equals(uri)) {
+                     updateLowPowerModeSettingLocked();
+@@ -1181,6 +1186,14 @@ public class DisplayModeDirector {
+                 peakRefreshRate = highestRefreshRate;
+             }
+ 
++            final int extremeRefreshRate = Settings.System.getIntForUser(cr,
++                    Settings.System.EXTREME_REFRESH_RATE, 0, UserHandle.USER_CURRENT);
++            if (extremeRefreshRate == 1) {
++                // Extreme: force the highest supported refresh rate.
++                minRefreshRate = highestRefreshRate;
++                peakRefreshRate = highestRefreshRate;
++            }
++
+             updateRefreshRateSettingLocked(minRefreshRate, peakRefreshRate, mDefaultRefreshRate,
+                     displayId);
+         }

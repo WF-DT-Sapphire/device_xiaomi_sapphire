@@ -27,4 +27,5 @@
         <item>256</item>
         <item>257</item>
     </integer-array>
+    <bool name="config_cloned_apps_page_enabled">true</bool>
 </resources>

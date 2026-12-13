@@ -16,6 +16,9 @@ LOSMG_PATCHES=(
     "frameworks/base|frameworks/base/0007-systemui-block-power-menu-on-keyguard.patch|block power menu on keyguard"
     "frameworks/base|frameworks/base/0009-systemui-hide-keyguard-status-bar.patch|hide keyguard status bar"
     "frameworks/base|frameworks/base/0011-audioservice-sync-voice-call-index.patch|AudioService voice call index"
+    "frameworks/base|frameworks/base/0013-compact-headsup.patch|compact heads-up"
+    "packages/apps/Settings|settings/0014-display-settings.patch|Extreme Hz, rotation button, compact heads-up, cloned apps"
+    "frameworks/base|frameworks/base/0015-display-rotation.patch|Extreme Hz + floating rotation button"
 )
 
 error_exit() {
@@ -43,7 +46,8 @@ apply_launcher3_recents() {
     [ -d "$repo" ] || error_exit "repo ausente: $repo"
 
     for p in "$dir/000_trebuchet_23.2_port.patch" \
-             "$dir/12_lock_swipe_fallback_fix.patch"; do
+             "$dir/12_lock_swipe_fallback_fix.patch" \
+             "$dir/14_mono_icons_off.patch"; do
         [ -f "$p" ] || error_exit "patch Launcher3 não encontrado: $p"
         name="$(basename "$p")"
         if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then
