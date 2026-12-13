@@ -46,7 +46,8 @@ apply_launcher3_recents() {
     [ -d "$repo" ] || error_exit "repo ausente: $repo"
 
     for p in "$dir/000_trebuchet_23.2_port.patch" \
-             "$dir/12_lock_swipe_fallback_fix.patch"; do
+             "$dir/12_lock_swipe_fallback_fix.patch" \
+             "$dir/14_mono_icons_toggle.patch"; do
         [ -f "$p" ] || error_exit "patch Launcher3 não encontrado: $p"
         name="$(basename "$p")"
         if git -C "$repo" apply --reverse --check "$p" 2>/dev/null; then

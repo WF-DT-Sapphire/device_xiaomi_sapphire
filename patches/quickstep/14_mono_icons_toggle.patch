@@ -1,0 +1,105 @@
+diff --git a/res/values-pt-rBR/lineage_strings.xml b/res/values-pt-rBR/lineage_strings.xml
+index 35690d9a99..25872abd61 100644
+--- a/res/values-pt-rBR/lineage_strings.xml
++++ b/res/values-pt-rBR/lineage_strings.xml
+@@ -22,6 +22,8 @@
+     <string name="msg_minus_one_on_left">Ao deslizar para a direita na tela inicial</string>
+     <string name="msg_minus_one_on_right">Ao deslizar para a esquerda na tela inicial</string>
+     <string name="pref_themed_icons_title">Usar ícones com tema na gaveta</string>
++    <string name="pref_mono_icons_title">Ícones monocromáticos</string>
++    <string name="pref_mono_icons_summary">Usar o tema monocromático em todos os ícones</string>
+     <string name="pref_themed_icons_summary">Usar os mesmos ícones com tema da tela inicial</string>
+     <string name="desktop_show_labels">Mostrar legendas na tela inicial</string>
+     <string name="drawer_show_labels">Mostrar legendas na gaveta de apps</string>
+diff --git a/res/values/lineage_strings.xml b/res/values/lineage_strings.xml
+index c6f8f2e70f..84545fa835 100644
+--- a/res/values/lineage_strings.xml
++++ b/res/values/lineage_strings.xml
+@@ -37,6 +37,8 @@
+ 
+     <!-- All apps themed icons -->
+     <string name="pref_themed_icons_title">Use themed icons in drawer</string>
++    <string name="pref_mono_icons_title">Monochrome icons</string>
++    <string name="pref_mono_icons_summary">Use monochrome theme for all icons</string>
+     <string name="pref_themed_icons_summary">Follow themed icons used on home screen</string>
+ 
+     <!-- Hide labels -->
+diff --git a/res/xml/launcher_preferences.xml b/res/xml/launcher_preferences.xml
+index c5a1420c39..4a1d52110b 100644
+--- a/res/xml/launcher_preferences.xml
++++ b/res/xml/launcher_preferences.xml
+@@ -98,6 +98,13 @@
+         android:defaultValue="false"
+         android:persistent="true" />
+ 
++    <SwitchPreferenceCompat
++        android:key="pref_mono_icons"
++        android:title="@string/pref_mono_icons_title"
++        android:summary="@string/pref_mono_icons_summary"
++        android:defaultValue="false"
++        android:persistent="true" />
++
+     <SwitchPreferenceCompat
+         android:key="pref_desktop_show_labels"
+         android:title="@string/desktop_show_labels"
+diff --git a/src/com/android/launcher3/LauncherPrefs.kt b/src/com/android/launcher3/LauncherPrefs.kt
+index 0295ae75d9..2a2e8de221 100644
+--- a/src/com/android/launcher3/LauncherPrefs.kt
++++ b/src/com/android/launcher3/LauncherPrefs.kt
+@@ -250,6 +250,10 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
+         val ENABLE_TWOLINE_ALLAPPS_TOGGLE = backedUpItem("pref_enable_two_line_toggle", false)
+         @JvmField val WORKSPACE_LOCK = backedUpItem("pref_workspace_lock", false)
+         @JvmField val ALLAPPS_THEMED_ICONS = backedUpItem("pref_allapps_themed_icons", false)
++        @JvmField val MONO_ICONS = backedUpItem("pref_mono_icons", false)
++        @JvmField
++        val LOCKED_RECENTS_APPS =
++            nonRestorableItem("pref_locked_recents_apps", "", EncryptionType.DEVICE_PROTECTED)
+         @JvmField val DRAWER_OPEN_KEYBOARD = backedUpItem("pref_drawer_open_keyboard", false)
+         @JvmField val SHOW_DESKTOP_LABELS = backedUpItem("pref_desktop_show_labels", true)
+         @JvmField val SHOW_DRAWER_LABELS = backedUpItem("pref_drawer_show_labels", true)
+diff --git a/src/com/android/launcher3/graphics/theme/ThemePreference.kt b/src/com/android/launcher3/graphics/theme/ThemePreference.kt
+index 3f8f102fda..17ba325264 100644
+--- a/src/com/android/launcher3/graphics/theme/ThemePreference.kt
++++ b/src/com/android/launcher3/graphics/theme/ThemePreference.kt
+@@ -59,10 +59,19 @@ private constructor(
+                 }
+             }
+             // Check the monochrome setting
+-            if (prefs.get(LEGACY_MONO_THEME_ICON)) MONO_THEME_VALUE else null
++            null
+         }
+ 
+         var currentValue = parsePrefValue(prefs.get(THEME_ID))
++        if (prefs.get(LauncherPrefs.MONO_ICONS)) {
++            if (currentValue != MONO_THEME_VALUE) {
++                prefs.put(THEME_ID, MONO_THEME_VALUE.toString())
++                currentValue = MONO_THEME_VALUE
++            }
++        } else if (currentValue == MONO_THEME_VALUE) {
++            prefs.put(THEME_ID, "")
++            currentValue = null
++        }
+         if (currentValue == null && oldValue != null) {
+             prefs.put(THEME_ID, oldValue.toString())
+             currentValue = oldValue
+@@ -70,6 +79,20 @@ private constructor(
+         // Delete old keys from preference, after the one-time migration is complete
+         if (oldValue != null)
+             prefs.remove(*(legacyThemeKeys.values + LEGACY_MONO_THEME_ICON).toTypedArray())
++        prefs.addListener(
++            object : com.android.launcher3.LauncherPrefChangeListener {
++                override fun onSharedPreferenceChanged(
++                    sharedPreferences: android.content.SharedPreferences,
++                    key: String,
++                ) {
++                    if (key == LauncherPrefs.MONO_ICONS.getSharedPrefKey()) {
++                        setValue(
++                            if (prefs.get(LauncherPrefs.MONO_ICONS)) MONO_THEME_VALUE else null)
++                    }
++                }
++            },
++            LauncherPrefs.MONO_ICONS,
++        )
+         themePref.dispatchValue(currentValue)
+     }
+ 
