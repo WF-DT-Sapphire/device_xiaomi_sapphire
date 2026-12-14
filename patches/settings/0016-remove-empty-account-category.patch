@@ -1,0 +1,15 @@
+diff --git a/res/xml/top_level_settings_expressive.xml b/res/xml/top_level_settings_expressive.xml
+index 73e1a82303c..9e301e547b5 100644
+--- a/res/xml/top_level_settings_expressive.xml
++++ b/res/xml/top_level_settings_expressive.xml
+@@ -231,10 +231,6 @@
+             settings:highlightableMenuKey="@string/menu_key_emergency"/>
+     </com.android.settingslib.widget.UntitledPreferenceCategory>
+ 
+-    <com.android.settingslib.widget.UntitledPreferenceCategory
+-        android:order="-90"
+-        android:key="top_level_account_category"/>
+-
+     <com.android.settingslib.widget.UntitledPreferenceCategory
+         android:order="100"
+         android:key="top_level_support_category"

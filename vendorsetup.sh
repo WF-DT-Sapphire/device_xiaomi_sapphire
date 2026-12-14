@@ -19,6 +19,7 @@ LOSMG_PATCHES=(
     "frameworks/base|frameworks/base/0013-compact-headsup.patch|compact heads-up"
     "packages/apps/Settings|settings/0014-display-settings.patch|Extreme Hz, rotation button, compact heads-up, cloned apps"
     "frameworks/base|frameworks/base/0015-display-rotation.patch|Extreme Hz + floating rotation button"
+    "packages/apps/Settings|settings/0016-remove-empty-account-category.patch|remove empty account category"
 )
 
 error_exit() {
