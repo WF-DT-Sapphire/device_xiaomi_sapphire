@@ -57,9 +57,3 @@ remote_provisioning.hostname=remoteprovisioning.googleapis.com
 # and lmkd kills cached apps, which then cold-start again.
 ro.lmk.psi_complete_stall_ms=700
 
-# FS-verity
-
-dalvik.vm.boot-dex2oat-cpu-set=0,1,2,3
-dalvik.vm.image-dex2oat-cpu-set=0,1,2,3
-dalvik.vm.background-dex2oat-cpu-set=0,1,2,3
-dalvik.vm.dex2oat-threads=4
