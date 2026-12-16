@@ -20,6 +20,8 @@ LOSMG_PATCHES=(
     "packages/apps/Settings|settings/0014-display-settings.patch|Extreme Hz, rotation button, compact heads-up, cloned apps"
     "frameworks/base|frameworks/base/0015-display-rotation.patch|Extreme Hz + floating rotation button"
     "packages/apps/Settings|settings/0016-remove-empty-account-category.patch|remove empty account category"
+    "packages/apps/Settings|settings/0017-sleep-mode-settings.patch|Sleep Mode (Settings)"
+    "frameworks/base|frameworks/base/0017-sleep-mode.patch|Sleep Mode (framework)"
 )
 
 error_exit() {
