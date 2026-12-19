@@ -74,10 +74,23 @@ ifeq ($(TARGET_BUILD_VARIANT), user)
     # Run R8 over the system server and SystemUI to shrink them.
     SYSTEM_OPTIMIZE_JAVA := true
     SYSTEMUI_OPTIMIZE_JAVA := true
+    # Strip/minimize Java debug info in images.
+    PRODUCT_MINIMIZE_JAVA_DEBUG_INFO := true
+    PRODUCT_OTHER_JAVA_DEBUG_INFO := false
+    # Generate DM files for preopt (helps first boot).
+    PRODUCT_DEX_PREOPT_GENERATE_DM_FILES := true
+    # Profile-guided boot image (profile exists in LOSMG frameworks/base/boot/).
+    PRODUCT_USE_PROFILE_FOR_BOOT_IMAGE := true
+    PRODUCT_DEX_PREOPT_BOOT_IMAGE_PROFILE_LOCATION := frameworks/base/boot/boot-image-profile.txt
     # Always preopt extracted APKs to prevent extracting out of the APK for gms
     # modules.
     PRODUCT_ALWAYS_PREOPT_EXTRACTED_APK := true
 endif
+
+# Preopt critical applications
+PRODUCT_DEXPREOPT_SPEED_APPS += \
+    Settings \
+    SystemUI
 
 # Memory Configuration
 PRODUCT_PROPERTY_OVERRIDES += \
