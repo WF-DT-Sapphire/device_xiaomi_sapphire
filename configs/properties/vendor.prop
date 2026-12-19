@@ -59,6 +59,8 @@ drm.service.enabled=true
 
 # Display
 debug.sf.auto_latch_unsignaled=1
+debug.sf.defer_refresh_rate_when_off=1
+debug.mdpcomp.logs=0
 debug.sf.enable_transaction_tracing=false
 debug.sf.high_fps_early_gl_phase_offset_ns=-5000000
 debug.sf.high_fps_early_phase_offset_ns=-5000000
