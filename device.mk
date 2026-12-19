@@ -65,6 +65,9 @@ ifeq ($(TARGET_BUILD_VARIANT), user)
     PRODUCT_SYSTEM_SERVER_DEBUG_INFO := false
     # Don't include art debug targets
     PRODUCT_ART_TARGET_INCLUDE_DEBUG_BUILD := false
+    # Run R8 over the system server and SystemUI to shrink them.
+    SYSTEM_OPTIMIZE_JAVA := true
+    SYSTEMUI_OPTIMIZE_JAVA := true
     # Always preopt extracted APKs to prevent extracting out of the APK for gms
     # modules.
     PRODUCT_ALWAYS_PREOPT_EXTRACTED_APK := true
