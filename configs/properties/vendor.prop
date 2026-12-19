@@ -159,6 +159,8 @@ drm.service.enabled=true
 # Display
 debug.mdpcomp.logs=0
 debug.sf.auto_latch_unsignaled=1
+debug.sf.defer_refresh_rate_when_off=1
+debug.mdpcomp.logs=0
 debug.sf.enable_transaction_tracing=false
 debug.sf.defer_refresh_rate_when_off=1
 debug.sf.enable_advanced_sf_phase_offset=1
