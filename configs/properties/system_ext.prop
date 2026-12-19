@@ -2,6 +2,12 @@
 ro.audio.ihaladaptervendorextension_enabled=true
 
 # Dalvik
+# Keep the phantom-process monitor off: it otherwise kills cached
+# processes aggressively and forces cold starts.
+persist.sys.fflag.override.settings_enable_monitor_phantom_procs=false
+# Do not embed debug info in dex files (smaller, faster dexopt).
+dalvik.vm.minidebuginfo=false
+dalvik.vm.dex2oat-minidebuginfo=false
 dalvik.vm.dex2oat64.enabled=true
 # Installs and background dexopt on the silver cores only, so the gold
 # cores stay free for the UI: compiling a large app made 57 % of the shade
