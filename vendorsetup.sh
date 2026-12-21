@@ -88,4 +88,5 @@ apply_all() (
 
     setup_sepolicy_vndr "$top"
     apply_launcher3_recents "$top"
-); apply_all
+)
+#apply_all
