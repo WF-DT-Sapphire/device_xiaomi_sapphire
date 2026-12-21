@@ -23,7 +23,6 @@ LOSMG_PATCHES=(
     "packages/apps/Settings|settings/0017-sleep-mode-settings.patch|Sleep Mode (Settings)"
     "frameworks/base|frameworks/base/0017-sleep-mode.patch|Sleep Mode (framework)"
     "frameworks/base|frameworks/base/0018-environment-stubs-vanadium-customosapis.patch|Environment stubs (Vanadium/CustomOSApis)"
-    "packages/apps/Settings|settings/0018-heads-up-timeout.patch|Heads-up timeout (Settings)"
     "frameworks/base|frameworks/base/0019-heads-up-timeout.patch|Heads-up timeout (framework)"
 )
 
