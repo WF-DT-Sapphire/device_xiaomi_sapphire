@@ -87,7 +87,7 @@ diff --git a/res/xml/configure_notification_settings.xml b/res/xml/configure_not
 index a9bc5419bdf..000000000000 100644
 --- a/res/xml/configure_notification_settings.xml
 +++ b/res/xml/configure_notification_settings.xml
-@@ -231,6 +231,16 @@
+@@ -231,12 +231,22 @@
              android:key="heads_up_notifications_enabled"
              android:order="30"
              android:title="@string/heads_up_notifications_enabled_title"
@@ -103,6 +103,15 @@ index a9bc5419bdf..000000000000 100644
 +            android:dependency="heads_up_notifications_enabled"
 +            settings:controller="com.android.settings.notification.HeadsUpTimeoutPreferenceController" />
 +
+         <SwitchPreferenceCompat
+             android:key="compact_heads_up_notification"
+-            android:order="31"
++            android:order="32"
+             android:persistent="false"
+             android:title="@string/compact_heads_up_title"
+             android:summary="@string/compact_heads_up_summary"
+             settings:controller="com.android.settings.notification.CompactHeadsUpPreferenceController" />
+
 diff --git a/src/com/android/settings/notification/HeadsUpTimeoutPreferenceController.java b/src/com/android/settings/notification/HeadsUpTimeoutPreferenceController.java
 new file mode 100644
 index 000000000000..000000000000
