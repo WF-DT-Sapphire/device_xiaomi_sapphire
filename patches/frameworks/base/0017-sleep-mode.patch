@@ -82,7 +82,7 @@ new file mode 100644
 index 00000000..9cdc94ce
 --- /dev/null
 +++ b/core/java/com/android/internal/util/infinity/Utils.java
-@@ -0,0 +1,473 @@
+@@ -0,0 +1,477 @@
 +/*
 + * Copyright (C) 2017-2025 crDroid Android Project
 + *
@@ -159,6 +159,7 @@ index 00000000..9cdc94ce
 +        private static boolean mWifiState;
 +        private static boolean mCellularState;
 +        private static boolean mBluetoothState;
++        private static boolean mSensorState;
 +        private static int mLocationState;
 +        private static int mRingerState;
 +        private static int mZenState;
@@ -338,7 +339,7 @@ index 00000000..9cdc94ce
 +        private void saveStates() {
 +            final String states = (mWifiState ? 1 : 0) + "," + (mCellularState ? 1 : 0) + ","
 +                    + (mBluetoothState ? 1 : 0) + "," + mLocationState + ","
-+                    + mRingerState + "," + mZenState;
++                    + mRingerState + "," + mZenState + "," + (mSensorState ? 1 : 0);
 +            Settings.Secure.putStringForUser(mContext.getContentResolver(),
 +                    SAVED_STATES, states, UserHandle.USER_CURRENT);
 +        }
@@ -354,6 +355,7 @@ index 00000000..9cdc94ce
 +            mLocationState = Integer.parseInt(s[3]);
 +            mRingerState = Integer.parseInt(s[4]);
 +            mZenState = Integer.parseInt(s[5]);
++            mSensorState = s[6].equals("1");
 +        }
 +
 +        private void enable() {
@@ -395,6 +397,7 @@ index 00000000..9cdc94ce
 +            final boolean disableSensors = Settings.Secure.getIntForUser(mContext.getContentResolver(),
 +                    Settings.Secure.SLEEP_MODE_SENSORS_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
 +            if (disableSensors) {
++                mSensorState = isSensorEnabled();
 +                setSensorEnabled(false);
 +            }
 +
@@ -458,7 +461,8 @@ index 00000000..9cdc94ce
 +            final boolean disableSensors = Settings.Secure.getIntForUser(mContext.getContentResolver(),
 +                    Settings.Secure.SLEEP_MODE_SENSORS_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
 +
-+            if (disableSensors) {
++            // Only re-enable sensors if they were on before Sleep Mode
++            if (disableSensors && mSensorState) {
 +                setSensorEnabled(true);
 +                mHandler.postDelayed(new Runnable() {
 +                    @Override
