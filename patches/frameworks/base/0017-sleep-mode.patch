@@ -2,7 +2,7 @@ diff --git a/core/java/android/provider/Settings.java b/core/java/android/provid
 index 36e2193c..186a0f0f 100644
 --- a/core/java/android/provider/Settings.java
 +++ b/core/java/android/provider/Settings.java
-@@ -13733,6 +13733,48 @@ public final class Settings {
+@@ -13733,6 +13733,54 @@ public final class Settings {
          public static final String OTP_NOTIFICATION_REDACTION_LOCK_TIME =
                  "otp_redaction_lock_time";
  
@@ -11,6 +11,12 @@ index 36e2193c..186a0f0f 100644
 +         * @hide
 +         */
 +        public static final String SLEEP_MODE_ENABLED = "sleep_mode_enabled";
++
++        /**
++         * Whether to enable Airplane mode in Sleep Mode
++         * @hide
++         */
++        public static final String SLEEP_MODE_AIRPLANE_TOGGLE = "sleep_mode_airplane_toggle";
 +
 +        /**
 +         * Whether to disable Wi-Fi in Sleep Mode
@@ -82,7 +88,7 @@ new file mode 100644
 index 00000000..9cdc94ce
 --- /dev/null
 +++ b/core/java/com/android/internal/util/infinity/Utils.java
-@@ -0,0 +1,477 @@
+@@ -0,0 +1,515 @@
 +/*
 + * Copyright (C) 2017-2025 crDroid Android Project
 + *
@@ -118,6 +124,7 @@ index 00000000..9cdc94ce
 +import android.database.ContentObserver;
 +import android.hardware.SensorPrivacyManager;
 +import android.media.AudioManager;
++import android.net.ConnectivityManager;
 +import android.net.Uri;
 +import android.net.wifi.WifiManager;
 +import android.os.Handler;
@@ -160,6 +167,8 @@ index 00000000..9cdc94ce
 +        private static boolean mCellularState;
 +        private static boolean mBluetoothState;
 +        private static boolean mSensorState;
++        // True when Sleep Mode itself turned Airplane mode on
++        private static boolean mAirplaneChanged;
 +        private static int mLocationState;
 +        private static int mRingerState;
 +        private static int mZenState;
@@ -196,8 +205,15 @@ index 00000000..9cdc94ce
 +                }
 +            }, new IntentFilter(SLEEP_MODE_TURN_OFF), Context.RECEIVER_NOT_EXPORTED);
 +
-+            // Restore the notification after a reboot
-+            if (mSleepModeEnabled) addNotification();
++            // Restore the notification and the sensor block after a reboot
++            if (mSleepModeEnabled) {
++                addNotification();
++                if (Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                        Settings.Secure.SLEEP_MODE_SENSORS_TOGGLE, 1,
++                        UserHandle.USER_CURRENT) == 1) {
++                    setSensorEnabled(false);
++                }
++            }
 +        }
 +
 +        private TelephonyManager getTelephonyManager() {
@@ -336,10 +352,18 @@ index 00000000..9cdc94ce
 +            }
 +        }
 +
++        private void setAirplaneMode(boolean enable) {
++            try {
++                mContext.getSystemService(ConnectivityManager.class).setAirplaneMode(enable);
++            } catch (Exception e) {
++            }
++        }
++
 +        private void saveStates() {
 +            final String states = (mWifiState ? 1 : 0) + "," + (mCellularState ? 1 : 0) + ","
 +                    + (mBluetoothState ? 1 : 0) + "," + mLocationState + ","
-+                    + mRingerState + "," + mZenState + "," + (mSensorState ? 1 : 0);
++                    + mRingerState + "," + mZenState + "," + (mSensorState ? 1 : 0)
++                    + "," + (mAirplaneChanged ? 1 : 0);
 +            Settings.Secure.putStringForUser(mContext.getContentResolver(),
 +                    SAVED_STATES, states, UserHandle.USER_CURRENT);
 +        }
@@ -356,10 +380,35 @@ index 00000000..9cdc94ce
 +            mRingerState = Integer.parseInt(s[4]);
 +            mZenState = Integer.parseInt(s[5]);
 +            mSensorState = s[6].equals("1");
++            mAirplaneChanged = s.length > 7 && s[7].equals("1");
 +        }
++
++        private final Runnable mRestoreRadios = () -> {
++                // Enable Wi-Fi
++                final boolean disableWifi = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                        Settings.Secure.SLEEP_MODE_WIFI_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
++                if (disableWifi && mWifiState != isWifiEnabled()) {
++                    setWifiEnabled(mWifiState);
++                }
++
++                // Enable Bluetooth
++                final boolean disableBluetooth = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                        Settings.Secure.SLEEP_MODE_BLUETOOTH_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
++                if (disableBluetooth && mBluetoothState != isBluetoothEnabled()) {
++                    setBluetoothEnabled(mBluetoothState);
++                }
++
++                // Enable Mobile Data
++                final boolean disableData = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                        Settings.Secure.SLEEP_MODE_CELLULAR_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
++                if (disableData && mCellularState != getTelephonyManager().isDataEnabled()) {
++                    getTelephonyManager().setDataEnabled(mCellularState);
++                }
++        };
 +
 +        private void enable() {
 +            if (!ActivityManager.isSystemReady()) return;
++            mHandler.removeCallbacks(mRestoreRadios);
 +
 +            // Disable Wi-Fi
 +            final boolean disableWifi = Settings.Secure.getIntForUser(mContext.getContentResolver(),
@@ -384,6 +433,13 @@ index 00000000..9cdc94ce
 +                mCellularState = getTelephonyManager().isDataEnabled();
 +                getTelephonyManager().setDataEnabled(false);
 +            }
++
++            // Enable Airplane mode (after Wi-Fi, Bluetooth and data were recorded)
++            mAirplaneChanged = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                    Settings.Secure.SLEEP_MODE_AIRPLANE_TOGGLE, 0, UserHandle.USER_CURRENT) == 1
++                    && Settings.Global.getInt(mContext.getContentResolver(),
++                            Settings.Global.AIRPLANE_MODE_ON, 0) == 0;
++            if (mAirplaneChanged) setAirplaneMode(true);
 +
 +            // Disable Location
 +            final boolean disableLocation = Settings.Secure.getIntForUser(mContext.getContentResolver(),
@@ -429,25 +485,13 @@ index 00000000..9cdc94ce
 +
 +            loadStates();
 +
-+            // Enable Wi-Fi
-+            final boolean disableWifi = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-+                    Settings.Secure.SLEEP_MODE_WIFI_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
-+            if (disableWifi && mWifiState != isWifiEnabled()) {
-+                setWifiEnabled(mWifiState);
-+            }
-+
-+            // Enable Bluetooth
-+            final boolean disableBluetooth = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-+                    Settings.Secure.SLEEP_MODE_BLUETOOTH_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
-+            if (disableBluetooth && mBluetoothState != isBluetoothEnabled()) {
-+                setBluetoothEnabled(mBluetoothState);
-+            }
-+
-+            // Enable Mobile Data
-+            final boolean disableData = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-+                    Settings.Secure.SLEEP_MODE_CELLULAR_TOGGLE, 1, UserHandle.USER_CURRENT) == 1;
-+            if (disableData && mCellularState != getTelephonyManager().isDataEnabled()) {
-+                getTelephonyManager().setDataEnabled(mCellularState);
++            mHandler.removeCallbacks(mRestoreRadios);
++            if (mAirplaneChanged) {
++                setAirplaneMode(false);
++                // Give the radios time to react before restoring them
++                mHandler.postDelayed(mRestoreRadios, 2000);
++            } else {
++                mRestoreRadios.run();
 +            }
 +
 +            // Enable Location
@@ -648,11 +692,12 @@ diff --git a/packages/SettingsProvider/src/android/provider/settings/validators/
 index a7508c30..91a2f199 100644
 --- a/packages/SettingsProvider/src/android/provider/settings/validators/SecureSettingsValidators.java
 +++ b/packages/SettingsProvider/src/android/provider/settings/validators/SecureSettingsValidators.java
-@@ -477,6 +477,14 @@ public class SecureSettingsValidators {
+@@ -477,6 +477,15 @@ public class SecureSettingsValidators {
          VALIDATORS.put(Secure.CREDENTIAL_SERVICE_PRIMARY, NULLABLE_COMPONENT_NAME_VALIDATOR);
          VALIDATORS.put(Secure.AUTOFILL_SERVICE, AUTOFILL_SERVICE_VALIDATOR);
          VALIDATORS.put(Secure.STYLUS_POINTER_ICON_ENABLED, BOOLEAN_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_ENABLED, BOOLEAN_VALIDATOR);
++        VALIDATORS.put(Secure.SLEEP_MODE_AIRPLANE_TOGGLE, BOOLEAN_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_WIFI_TOGGLE, BOOLEAN_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_BLUETOOTH_TOGGLE, BOOLEAN_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_CELLULAR_TOGGLE, BOOLEAN_VALIDATOR);

@@ -32,7 +32,7 @@ new file mode 100644
 index 0000000..7f08867
 --- /dev/null
 +++ b/res/values-pt-rBR/sleep_mode_strings.xml
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,39 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!-- Copyright (C) 2021 Havoc-OS
 +     Licensed under the Apache License, Version 2.0 (the "License");
@@ -54,6 +54,8 @@ index 0000000..7f08867
 +    <string name="sleep_mode_ringer_dnd_title">Não Perturbe</string>
 +    <string name="sleep_mode_ringer_silent_title">Silencioso</string>
 +    <string name="sleep_mode_toggles_title">Alternâncias</string>
++    <string name="sleep_mode_airplane_toggle_title">Ativar modo avião</string>
++    <string name="sleep_mode_airplane_toggle_summary">Ativa o modo avião quando o Modo Sono é ativado</string>
 +    <string name="sleep_mode_wifi_toggle_title">Desligar Wi-Fi</string>
 +    <string name="sleep_mode_wifi_toggle_summary">Desativa o Wi-Fi quando o Modo Sono é ativado</string>
 +    <string name="sleep_mode_bluetooth_toggle_title">Desligar Bluetooth</string>
@@ -75,7 +77,7 @@ new file mode 100644
 index 0000000..ab4fd14
 --- /dev/null
 +++ b/res/values/sleep_mode_strings.xml
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,51 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!-- Copyright (C) 2021 Havoc-OS
 +     Licensed under the Apache License, Version 2.0 (the "License");
@@ -97,6 +99,8 @@ index 0000000..ab4fd14
 +    <string name="sleep_mode_ringer_dnd_title">Do Not Disturb</string>
 +    <string name="sleep_mode_ringer_silent_title">Silent</string>
 +    <string name="sleep_mode_toggles_title">Toggles</string>
++    <string name="sleep_mode_airplane_toggle_title">Turn on Airplane mode</string>
++    <string name="sleep_mode_airplane_toggle_summary">Enable Airplane mode when Sleep mode is turned on</string>
 +    <string name="sleep_mode_wifi_toggle_title">Turn off Wi-Fi</string>
 +    <string name="sleep_mode_wifi_toggle_summary">Disable Wi-Fi when Sleep mode is turned on</string>
 +    <string name="sleep_mode_bluetooth_toggle_title">Turn off Bluetooth</string>
@@ -150,7 +154,7 @@ new file mode 100644
 index 0000000..c06c040
 --- /dev/null
 +++ b/res/xml/sleep_mode_settings.xml
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,98 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!--
 +     Copyright (C) 2021 Havoc-OS
@@ -188,6 +192,13 @@ index 0000000..c06c040
 +        <!-- Stock replacements for SecureSettingSwitchPreference;
 +             SleepMode.java reads/writes each Settings.Secure key manually.
 +             Keys are the Secure key names. -->
++        <SwitchPreferenceCompat
++            android:key="sleep_mode_airplane_toggle"
++            android:persistent="false"
++            android:title="@string/sleep_mode_airplane_toggle_title"
++            android:summary="@string/sleep_mode_airplane_toggle_summary"
++            android:defaultValue="false" />
++
 +        <SwitchPreferenceCompat
 +            android:key="sleep_mode_wifi_toggle"
 +            android:persistent="false"
@@ -279,7 +290,7 @@ new file mode 100644
 index 0000000..636ea06
 --- /dev/null
 +++ b/src/com/android/settings/fuelgauge/sleepmode/SleepMode.java
-@@ -0,0 +1,246 @@
+@@ -0,0 +1,252 @@
 +/*
 + * Copyright (C) 2021 Havoc-OS
 + *
@@ -343,6 +354,7 @@ index 0000000..636ea06
 +
 +    private static final String ENABLE_KEY = "sleep_mode_enabled";
 +    private static final String TOGGLES_CATEGORY_KEY = "sleep_mode_toggles";
++    private static final String AIRPLANE_TOGGLE_KEY = "sleep_mode_airplane_toggle";
 +    private static final String WIFI_TOGGLE_KEY = "sleep_mode_wifi_toggle";
 +    private static final String BLUETOOTH_TOGGLE_KEY = "sleep_mode_bluetooth_toggle";
 +    private static final String CELLULAR_TOGGLE_KEY = "sleep_mode_cellular_toggle";
@@ -352,6 +364,7 @@ index 0000000..636ea06
 +
 +    private SwitchPreferenceCompat mEnable;
 +    private PreferenceCategory mToggles;
++    private SwitchPreferenceCompat mAirplaneToggle;
 +    private SwitchPreferenceCompat mWifiToggle;
 +    private SwitchPreferenceCompat mBluetoothToggle;
 +    private SwitchPreferenceCompat mCellularToggle;
@@ -386,6 +399,10 @@ index 0000000..636ea06
 +        // Stock SwitchPreferenceCompat toggles: no auto-binding to Secure,
 +        // so read each key here (default 1, as in the Infinity source and
 +        // in SleepModeController) and write it back in onPreferenceChange().
++        mAirplaneToggle = findPreference(AIRPLANE_TOGGLE_KEY);
++        mAirplaneToggle.setOnPreferenceChangeListener(this);
++        mAirplaneToggle.setChecked(getSecureInt(AIRPLANE_TOGGLE_KEY, 0) == 1);
++
 +        mWifiToggle = findPreference(WIFI_TOGGLE_KEY);
 +        mWifiToggle.setOnPreferenceChangeListener(this);
 +        mWifiToggle.setChecked(getSecureInt(WIFI_TOGGLE_KEY, 1) == 1);
@@ -445,7 +462,7 @@ index 0000000..636ea06
 +    }
 +
 +    private boolean isTogglePreference(Preference preference) {
-+        return preference == mWifiToggle || preference == mBluetoothToggle
++        return preference == mAirplaneToggle || preference == mWifiToggle || preference == mBluetoothToggle
 +                || preference == mCellularToggle || preference == mLocationToggle
 +                || preference == mSensorsToggle;
 +    }
