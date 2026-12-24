@@ -2,7 +2,7 @@ diff --git a/core/java/android/provider/Settings.java b/core/java/android/provid
 index 36e2193c..186a0f0f 100644
 --- a/core/java/android/provider/Settings.java
 +++ b/core/java/android/provider/Settings.java
-@@ -13733,6 +13733,68 @@ public final class Settings {
+@@ -13733,6 +13733,48 @@ public final class Settings {
          public static final String OTP_NOTIFICATION_REDACTION_LOCK_TIME =
                  "otp_redaction_lock_time";
  
@@ -11,26 +11,6 @@ index 36e2193c..186a0f0f 100644
 +         * @hide
 +         */
 +        public static final String SLEEP_MODE_ENABLED = "sleep_mode_enabled";
-+
-+        /**
-+         * Indicates whether Sleep Mode turns on automatically
-+         * 0 = disabled (default)
-+         * 1 = from sunset to sunrise
-+         * 2 = custom time
-+         * 3 = from sunset till a time
-+         * 4 = from a time till sunrise
-+         * @hide
-+         */
-+        public static final String SLEEP_MODE_AUTO_MODE = "sleep_mode_auto_mode";
-+
-+        /**
-+         * The custom time {@link SLEEP_MODE_ENABLED} should be on at
-+         * Only relevant when {@link SLEEP_MODE_AUTO_MODE} is set to 2 and above
-+         * 0 = Disabled (default)
-+         * format: HH:mm,HH:mm (since,till)
-+         * @hide
-+         */
-+        public static final String SLEEP_MODE_AUTO_TIME = "sleep_mode_auto_time";
 +
 +        /**
 +         * Whether to disable Wi-Fi in Sleep Mode
@@ -102,7 +82,7 @@ new file mode 100644
 index 00000000..9cdc94ce
 --- /dev/null
 +++ b/core/java/com/android/internal/util/infinity/Utils.java
-@@ -0,0 +1,436 @@
+@@ -0,0 +1,473 @@
 +/*
 + * Copyright (C) 2017-2025 crDroid Android Project
 + *
@@ -130,8 +110,10 @@ index 00000000..9cdc94ce
 +import android.app.NotificationManager;
 +import android.app.PendingIntent;
 +import android.bluetooth.BluetoothAdapter;
++import android.content.BroadcastReceiver;
 +import android.content.Context;
 +import android.content.Intent;
++import android.content.IntentFilter;
 +import android.content.res.Resources;
 +import android.database.ContentObserver;
 +import android.hardware.SensorPrivacyManager;
@@ -183,6 +165,7 @@ index 00000000..9cdc94ce
 +
 +        private static final String TAG = "SleepModeController";
 +        private static final int SLEEP_NOTIFICATION_ID = 727;
++        private static final String SAVED_STATES = "sleep_mode_saved_states";
 +        public static final String SLEEP_MODE_TURN_OFF = "android.intent.action.SLEEP_MODE_TURN_OFF";
 +
 +        private Handler mHandler = new Handler(Looper.getMainLooper());
@@ -203,7 +186,17 @@ index 00000000..9cdc94ce
 +
 +            SettingsObserver observer = new SettingsObserver();
 +            observer.observe();
-+            observer.update();
++
++            mContext.registerReceiver(new BroadcastReceiver() {
++                @Override
++                public void onReceive(Context c, Intent i) {
++                    Settings.Secure.putIntForUser(c.getContentResolver(),
++                            Settings.Secure.SLEEP_MODE_ENABLED, 0, UserHandle.USER_CURRENT);
++                }
++            }, new IntentFilter(SLEEP_MODE_TURN_OFF), Context.RECEIVER_NOT_EXPORTED);
++
++            // Restore the notification after a reboot
++            if (mSleepModeEnabled) addNotification();
 +        }
 +
 +        private TelephonyManager getTelephonyManager() {
@@ -342,6 +335,27 @@ index 00000000..9cdc94ce
 +            }
 +        }
 +
++        private void saveStates() {
++            final String states = (mWifiState ? 1 : 0) + "," + (mCellularState ? 1 : 0) + ","
++                    + (mBluetoothState ? 1 : 0) + "," + mLocationState + ","
++                    + mRingerState + "," + mZenState;
++            Settings.Secure.putStringForUser(mContext.getContentResolver(),
++                    SAVED_STATES, states, UserHandle.USER_CURRENT);
++        }
++
++        private void loadStates() {
++            final String states = Settings.Secure.getStringForUser(
++                    mContext.getContentResolver(), SAVED_STATES, UserHandle.USER_CURRENT);
++            if (states == null) return;
++            final String[] s = states.split(",");
++            mWifiState = s[0].equals("1");
++            mCellularState = s[1].equals("1");
++            mBluetoothState = s[2].equals("1");
++            mLocationState = Integer.parseInt(s[3]);
++            mRingerState = Integer.parseInt(s[4]);
++            mZenState = Integer.parseInt(s[5]);
++        }
++
 +        private void enable() {
 +            if (!ActivityManager.isSystemReady()) return;
 +
@@ -402,12 +416,15 @@ index 00000000..9cdc94ce
 +                }
 +            }
 +
++            saveStates();
 +            showToast(mResources.getString(R.string.sleep_mode_enabled_toast), Toast.LENGTH_LONG);
 +            addNotification();
 +        }
 +
 +        private void disable() {
 +            if (!ActivityManager.isSystemReady()) return;
++
++            loadStates();
 +
 +            // Enable Wi-Fi
 +            final boolean disableWifi = Settings.Secure.getIntForUser(mContext.getContentResolver(),
@@ -627,14 +644,11 @@ diff --git a/packages/SettingsProvider/src/android/provider/settings/validators/
 index a7508c30..91a2f199 100644
 --- a/packages/SettingsProvider/src/android/provider/settings/validators/SecureSettingsValidators.java
 +++ b/packages/SettingsProvider/src/android/provider/settings/validators/SecureSettingsValidators.java
-@@ -477,6 +477,17 @@ public class SecureSettingsValidators {
+@@ -477,6 +477,14 @@ public class SecureSettingsValidators {
          VALIDATORS.put(Secure.CREDENTIAL_SERVICE_PRIMARY, NULLABLE_COMPONENT_NAME_VALIDATOR);
          VALIDATORS.put(Secure.AUTOFILL_SERVICE, AUTOFILL_SERVICE_VALIDATOR);
          VALIDATORS.put(Secure.STYLUS_POINTER_ICON_ENABLED, BOOLEAN_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_ENABLED, BOOLEAN_VALIDATOR);
-+        VALIDATORS.put(Secure.SLEEP_MODE_AUTO_MODE,
-+                new InclusiveIntegerRangeValidator(0, 4));
-+        VALIDATORS.put(Secure.SLEEP_MODE_AUTO_TIME, ANY_STRING_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_WIFI_TOGGLE, BOOLEAN_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_BLUETOOTH_TOGGLE, BOOLEAN_VALIDATOR);
 +        VALIDATORS.put(Secure.SLEEP_MODE_CELLULAR_TOGGLE, BOOLEAN_VALIDATOR);
@@ -778,7 +792,7 @@ new file mode 100644
 index 00000000..5bcc5d5e
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/qs/tiles/SleepModeTile.java
-@@ -0,0 +1,243 @@
+@@ -0,0 +1,166 @@
 +/*
 + * Copyright (C) 2021 Havoc-OS
 + *
@@ -800,17 +814,12 @@ index 00000000..5bcc5d5e
 +import static com.android.internal.logging.MetricsLogger.VIEW_UNKNOWN;
 +
 +import android.content.ComponentName;
-+import android.content.ContentResolver;
 +import android.content.Intent;
-+import android.database.ContentObserver;
-+import android.net.Uri;
 +import android.os.Handler;
 +import android.os.Looper;
 +import android.os.UserHandle;
 +import android.provider.Settings;
 +import android.service.quicksettings.Tile;
-+import android.text.TextUtils;
-+import android.text.format.DateFormat;
 +import android.view.View;
 +
 +import androidx.annotation.Nullable;
@@ -833,8 +842,6 @@ index 00000000..5bcc5d5e
 +import com.android.systemui.settings.UserTracker;
 +import com.android.systemui.util.settings.SecureSettings;
 +
-+import java.time.format.DateTimeFormatter;
-+import java.time.LocalTime;
 +
 +import javax.inject.Inject;
 +
@@ -881,8 +888,6 @@ index 00000000..5bcc5d5e
 +                handleRefreshState(value);
 +            }
 +        };
-+        SettingsObserver settingsObserver = new SettingsObserver(mainHandler);
-+        settingsObserver.observe();
 +    }
 +
 +    @Override
@@ -907,29 +912,14 @@ index 00000000..5bcc5d5e
 +    }
 +
 +    private void setEnabled(boolean enabled) {
-+        Settings.Secure.putInt(mContext.getContentResolver(),
-+                Settings.Secure.SLEEP_MODE_ENABLED, enabled ? 1 : 0);
++        Settings.Secure.putIntForUser(mContext.getContentResolver(),
++                Settings.Secure.SLEEP_MODE_ENABLED, enabled ? 1 : 0, UserHandle.USER_CURRENT);
 +    }
 +
 +    @Override
 +    protected void handleUpdateState(BooleanState state, Object arg) {
 +        final int value = arg instanceof Integer ? (Integer) arg : mSetting.getValue();
 +        final boolean sleep = value != 0;
-+        final int mode = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-+                Settings.Secure.SLEEP_MODE_AUTO_MODE, 0, UserHandle.USER_CURRENT);
-+        final boolean sleepModeOn = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-+                Settings.Secure.SLEEP_MODE_ENABLED, 0, UserHandle.USER_CURRENT) == 1;
-+
-+        String timeValue = Settings.Secure.getStringForUser(mContext.getContentResolver(),
-+                Settings.Secure.SLEEP_MODE_AUTO_TIME, UserHandle.USER_CURRENT);
-+        if (timeValue == null || timeValue.equals("")) timeValue = "20:00,07:00";
-+        String[] time = timeValue.split(",", 0);
-+        String outputFormat = DateFormat.is24HourFormat(mContext) ? "HH:mm" : "h:mm a";
-+        DateTimeFormatter outputFormatter = DateTimeFormatter.ofPattern(outputFormat);
-+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm");
-+        LocalTime sinceValue = LocalTime.parse(time[0], formatter);
-+        LocalTime tillValue = LocalTime.parse(time[1], formatter);
-+
 +        state.value = sleep;
 +        state.label = mContext.getString(R.string.quick_settings_sleep_mode_label);
 +        if (mIcon == null) {
@@ -937,47 +927,7 @@ index 00000000..5bcc5d5e
 +                    R.drawable.ic_sleep);
 +        }
 +        state.icon = mIcon;
-+        state.contentDescription = TextUtils.isEmpty(state.secondaryLabel)
-+                ? state.label
-+                : TextUtils.concat(state.label, ", ", state.secondaryLabel);
-+        switch (mode) {
-+            default:
-+            case 0:
-+                state.secondaryLabel = null;
-+                break;
-+            case 1:
-+                state.secondaryLabel = mContext.getResources().getString(sleepModeOn
-+                    ? R.string.quick_settings_night_secondary_label_until_sunrise
-+                    : R.string.quick_settings_night_secondary_label_on_at_sunset);
-+                break;
-+            case 2:
-+                if (sleepModeOn) {
-+                    state.secondaryLabel = mContext.getResources().getString(
-+                            R.string.quick_settings_secondary_label_until, tillValue.format(outputFormatter));
-+                } else {
-+                    state.secondaryLabel = mContext.getResources().getString(
-+                            R.string.quick_settings_night_secondary_label_on_at, sinceValue.format(outputFormatter));
-+                }
-+                break;
-+            case 3:
-+                if (sleepModeOn) {
-+                    state.secondaryLabel = mContext.getResources().getString(
-+                            R.string.quick_settings_secondary_label_until, tillValue.format(outputFormatter));
-+                } else {
-+                    state.secondaryLabel = mContext.getResources().getString(
-+                            R.string.quick_settings_night_secondary_label_on_at_sunset);
-+                }
-+                break;
-+            case 4:
-+                if (sleepModeOn) {
-+                    state.secondaryLabel = mContext.getResources().getString(
-+                            R.string.quick_settings_night_secondary_label_until_sunrise);
-+                } else {
-+                    state.secondaryLabel = mContext.getResources().getString(
-+                            R.string.quick_settings_night_secondary_label_on_at, sinceValue.format(outputFormatter));
-+                }
-+                break;
-+        }
++        state.contentDescription = state.label;
 +        state.state = state.value ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE;
 +    }
 +
@@ -994,32 +944,19 @@ index 00000000..5bcc5d5e
 +
 +    @Override
 +    protected void handleSetListening(boolean listening) {
++        super.handleSetListening(listening);
++        mSetting.setListening(listening);
++    }
++
++    @Override
++    protected void handleDestroy() {
++        super.handleDestroy();
++        mSetting.setListening(false);
 +    }
 +
 +    @Override
 +    public CharSequence getTileLabel() {
 +        return mContext.getString(R.string.quick_settings_sleep_mode_label);
-+    }
-+
-+    private class SettingsObserver extends ContentObserver {
-+        SettingsObserver(Handler handler) {
-+            super(handler);
-+        }
-+
-+        void observe() {
-+            ContentResolver resolver = mContext.getContentResolver();
-+            resolver.registerContentObserver(Settings.Secure.getUriFor(
-+                    Settings.Secure.SLEEP_MODE_ENABLED), false, this,
-+                    UserHandle.USER_ALL);
-+            resolver.registerContentObserver(Settings.Secure.getUriFor(
-+                    Settings.Secure.SLEEP_MODE_AUTO_MODE), false, this,
-+                    UserHandle.USER_ALL);
-+        }
-+
-+        @Override
-+        public void onChange(boolean selfChange) {
-+            refreshState();
-+        }
 +    }
 +}
 diff --git a/services/core/java/com/android/server/power/SleepModeService.java b/services/core/java/com/android/server/power/SleepModeService.java
@@ -1027,7 +964,7 @@ new file mode 100644
 index 00000000..a0440dc4
 --- /dev/null
 +++ b/services/core/java/com/android/server/power/SleepModeService.java
-@@ -0,0 +1,421 @@
+@@ -0,0 +1,41 @@
 +/*
 + * Copyright (C) 2021 Havoc-OS
 + *
@@ -1045,408 +982,28 @@ index 00000000..a0440dc4
 + */
 +package com.android.server.power;
 +
-+import android.annotation.Nullable;
-+import android.app.AlarmManager;
-+import android.content.BroadcastReceiver;
-+import android.content.ContentResolver;
 +import android.content.Context;
-+import android.content.Intent;
-+import android.content.IntentFilter;
-+import android.database.ContentObserver;
-+import android.net.Uri;
-+import android.os.Handler;
-+import android.os.Looper;
-+import android.os.PowerManager;
-+import android.os.PowerManager.WakeLock;
-+import android.os.SystemClock;
-+import android.os.UserHandle;
-+import android.provider.Settings;
-+import android.util.Slog;
 +
 +import com.android.internal.util.infinity.Utils.SleepModeController;
 +import com.android.server.SystemService;
-+import com.android.server.twilight.TwilightListener;
-+import com.android.server.twilight.TwilightManager;
-+import com.android.server.twilight.TwilightState;
-+
-+import java.lang.IllegalArgumentException;
-+import java.util.Calendar;
 +
 +public class SleepModeService extends SystemService {
 +
-+    private static final String TAG = "SleepModeService";
-+    private static final int WAKELOCK_TIMEOUT_MS = 3000;
-+
-+    /**
-+     * Disabled state (default)
-+     */
-+    private static final int MODE_DISABLED = 0;
-+    /**
-+     * Active from sunset to sunrise
-+     */
-+    private static final int MODE_NIGHT = 1;
-+    /**
-+     * Active at a user set time
-+     */
-+    private static final int MODE_TIME = 2;
-+    /**
-+     * Active from sunset till a time
-+     */
-+    private static final int MODE_MIXED_SUNSET = 3;
-+    /**
-+     * Active from a time till sunrise
-+     */
-+    private static final int MODE_MIXED_SUNRISE = 4;
-+
-+    private final SleepModeController mSleepModeController;
-+    private final AlarmManager mAlarmManager;
-+    private final Context mContext;
-+    private final Handler mHandler = new Handler(Looper.getMainLooper());
-+    private TwilightManager mTwilightManager;
-+    private TwilightState mTwilightState;
-+
-+    /**
-+     * Current operation mode
-+     * Can either be {@link #MODE_DISABLED}, {@link #MODE_NIGHT} or {@link #MODE_TIME}
-+     */
-+    private int mMode = MODE_DISABLED;
-+    /**
-+     * Whether Sleep Mode is currently activated by the service
-+     */
-+    private boolean mActive = false;
-+    /**
-+     * Whether next alarm should enable or disable Sleep Mode
-+     */
-+    private boolean mIsNextActivate = false;
-+
-+    private final TwilightListener mTwilightListener = new TwilightListener() {
-+        @Override
-+        public void onTwilightStateChanged(@Nullable TwilightState state) {
-+            if (mMode != MODE_NIGHT && mMode < MODE_MIXED_SUNSET) {
-+                setTwilightListener(false);
-+                return;
-+            }
-+            Slog.v(TAG, "onTwilightStateChanged state: " + state);
-+            if (state == null) return;
-+            mTwilightState = state;
-+            if (mMode < MODE_MIXED_SUNSET) mHandler.post(() -> maybeActivateSleepMode());
-+            else mHandler.post(() -> maybeActivateTime());
-+        }
-+    };
-+
-+    private final BroadcastReceiver mTimeChangedReceiver = new BroadcastReceiver() {
-+        @Override
-+        public void onReceive(Context context, Intent intent) {
-+            if (mMode != MODE_TIME && mMode < MODE_MIXED_SUNSET) {
-+                setTimeReciever(false);
-+                return;
-+            }
-+            Slog.v(TAG, "mTimeChangedReceiver onReceive");
-+            mHandler.post(() -> maybeActivateTime());
-+        }
-+    };
-+
-+    /**
-+     * A class to manage and handle alarms
-+     */
-+    private class Alarm implements AlarmManager.OnAlarmListener {
-+        @Override
-+        public void onAlarm() {
-+            Slog.v(TAG, "onAlarm");
-+            mHandler.post(() -> setAutoSleepModeActive(mIsNextActivate));
-+            if (mMode == MODE_TIME || mMode >= MODE_MIXED_SUNSET)
-+                mHandler.post(() -> maybeActivateTime(false));
-+            else
-+                maybeActivateNight(false);
-+        }
-+
-+        /**
-+         * Set a new alarm using a Calendar
-+         * @param time time as Calendar
-+         */
-+        public void set(Calendar time) {
-+            set(time.getTimeInMillis());
-+        }
-+
-+        /**
-+         * Set a new alarm using ms since epoch
-+         * @param time time as ms since epoch
-+         */
-+        public void set(long time) {
-+            cancel();
-+            mAlarmManager.setExact(AlarmManager.RTC_WAKEUP,
-+                    time, TAG, this, mHandler);
-+            Slog.v(TAG, "new alarm set to " + time
-+                    + " mIsNextActivate=" + mIsNextActivate);
-+        }
-+
-+        public void cancel() {
-+            mAlarmManager.cancel(this);
-+            Slog.v(TAG, "alarm cancelled");
-+        }
-+    }
-+
-+    private final Alarm mAlarm = new Alarm();
-+
-+    private class SettingsObserver extends ContentObserver {
-+        SettingsObserver(Handler handler) {
-+            super(handler);
-+        }
-+
-+        void observe() {
-+            ContentResolver resolver = mContext.getContentResolver();
-+            resolver.registerContentObserver(Settings.Secure.getUriFor(
-+                    Settings.Secure.SLEEP_MODE_AUTO_MODE),
-+                    false, this, UserHandle.USER_ALL);
-+            resolver.registerContentObserver(Settings.Secure.getUriFor(
-+                    Settings.Secure.SLEEP_MODE_AUTO_TIME),
-+                    false, this, UserHandle.USER_ALL);
-+        }
-+
-+        @Override
-+        public void onChange(boolean selfChange, Uri uri) {
-+            mHandler.post(() -> initState());
-+        }
-+    }
-+
-+    private final SettingsObserver mSettingsObserver;
++    private SleepModeController mSleepModeController;
 +
 +    public SleepModeService(Context context) {
 +        super(context);
-+        mContext = context;
-+        mAlarmManager = (AlarmManager) mContext.getSystemService(Context.ALARM_SERVICE);
-+        mSettingsObserver = new SettingsObserver(mHandler);
-+        mSleepModeController = new SleepModeController(mContext);
 +    }
 +
 +    @Override
 +    public void onStart() {
-+        Slog.v(TAG, "Starting " + TAG);
-+        publishLocalService(SleepModeService.class, this);
-+        mSettingsObserver.observe();
 +    }
 +
 +    @Override
 +    public void onBootPhase(int phase) {
-+        if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
-+            Slog.v(TAG, "onBootPhase PHASE_SYSTEM_SERVICES_READY");
-+            mTwilightManager = getLocalService(TwilightManager.class);
-+        } else if (phase == SystemService.PHASE_BOOT_COMPLETED) {
-+            Slog.v(TAG, "onBootPhase PHASE_BOOT_COMPLETED");
-+            mHandler.post(() -> initState());
++        if (phase == SystemService.PHASE_BOOT_COMPLETED) {
++            mSleepModeController = new SleepModeController(getContext());
 +        }
-+    }
-+
-+    /**
-+     * Registers or unregisters {@link #mTimeChangedReceiver}
-+     * @param register Register when true, unregister when false
-+     */
-+    private void setTimeReciever(boolean register) {
-+        if (register) {
-+            Slog.v(TAG, "Registering mTimeChangedReceiver");
-+            final IntentFilter intentFilter = new IntentFilter(Intent.ACTION_TIME_CHANGED);
-+            intentFilter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
-+            mContext.registerReceiver(mTimeChangedReceiver, intentFilter);
-+            return;
-+        }
-+        try {
-+            mContext.unregisterReceiver(mTimeChangedReceiver);
-+            Slog.v(TAG, "Unregistered mTimeChangedReceiver");
-+        } catch (IllegalArgumentException e) {
-+            // Nothing to do. Already unregistered
-+        }
-+    }
-+
-+    /**
-+     * Registers or unregisters {@link #mTwilightListener}
-+     * @param register Register when true, unregister when false
-+     */
-+    private void setTwilightListener(boolean register) {
-+        if (register) {
-+            try {
-+                Slog.v(TAG, "Registering mTwilightListener");
-+                mTwilightManager.registerListener(mTwilightListener, mHandler);
-+                mTwilightState = mTwilightManager.getLastTwilightState();
-+            } catch (Exception e) {
-+                Slog.v(TAG, "Failed to register mTwilightListener");
-+            }
-+            return;
-+        }
-+        try {
-+            mTwilightManager.unregisterListener(mTwilightListener);
-+            Slog.v(TAG, "Unregistered mTwilightListener");
-+        } catch (Exception e) {
-+            // Nothing to do. Already unregistered
-+        }
-+    }
-+
-+    /**
-+     * Initiates the state according to user settings
-+     * Registers or unregisters listeners and calls {@link #maybeActivateSleepMode()}
-+     */
-+    private void initState() {
-+        final int pMode = mMode;
-+        mMode = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-+                Settings.Secure.SLEEP_MODE_AUTO_MODE, MODE_DISABLED,
-+                UserHandle.USER_CURRENT);
-+        mAlarm.cancel();
-+        switch (mMode) {
-+            default:
-+            case MODE_DISABLED:
-+                if (pMode != MODE_DISABLED) setAutoSleepModeActive(false);
-+                return;
-+            case MODE_TIME:
-+                if (pMode == MODE_TIME) break;
-+                setTimeReciever(true);
-+                break;
-+            case MODE_NIGHT:
-+                if (pMode == MODE_NIGHT) break;
-+                setTwilightListener(true);
-+                break;
-+            case MODE_MIXED_SUNSET:
-+            case MODE_MIXED_SUNRISE:
-+                if (pMode >= MODE_MIXED_SUNSET) break;
-+                if (pMode != MODE_NIGHT) setTwilightListener(true);
-+                if (pMode != MODE_TIME) setTimeReciever(true);
-+                break;
-+        }
-+        switch (pMode) {
-+            case MODE_TIME:
-+                if (mMode == MODE_TIME || mMode >= MODE_MIXED_SUNSET) break;
-+                setTimeReciever(false);
-+                break;
-+            case MODE_NIGHT:
-+            case MODE_MIXED_SUNSET:
-+            case MODE_MIXED_SUNRISE:
-+                if (mMode == MODE_NIGHT || mMode >= MODE_MIXED_SUNSET) break;
-+                setTwilightListener(false);
-+                if (pMode < MODE_MIXED_SUNSET) break;
-+                setTimeReciever(false);
-+                break;
-+        }
-+        maybeActivateSleepMode();
-+    }
-+
-+    /**
-+     * Calls the correct function to set the next alarm according to {@link #mMode}
-+     */
-+    private void maybeActivateSleepMode() {
-+        switch (mMode) {
-+            default:
-+            case MODE_DISABLED:
-+                break;
-+            case MODE_NIGHT:
-+                maybeActivateNight();
-+                break;
-+            case MODE_TIME:
-+            case MODE_MIXED_SUNSET:
-+            case MODE_MIXED_SUNRISE:
-+                maybeActivateTime();
-+                break;
-+        }
-+    }
-+
-+    /**
-+     * See {@link #maybeActivateNight(boolean)}
-+     */
-+    private void maybeActivateNight() {
-+        maybeActivateNight(true);
-+    }
-+
-+    /**
-+     * Sets the next alarm for {@link #MODE_NIGHT}
-+     * @param setActive Whether to set activation state.
-+     *                  When false only updates the alarm
-+     */
-+    private void maybeActivateNight(boolean setActive) {
-+        if (mTwilightState == null) {
-+            Slog.e(TAG, "aborting maybeActivateNight(). mTwilightState is null");
-+            return;
-+        }
-+        mIsNextActivate = !mTwilightState.isNight();
-+        mAlarm.set(mIsNextActivate ? mTwilightState.sunsetTimeMillis()
-+                : mTwilightState.sunriseTimeMillis());
-+        if (setActive) mHandler.post(() -> setAutoSleepModeActive(!mIsNextActivate));
-+    }
-+
-+    /**
-+     * See {@link #maybeActivateTime(boolean)}
-+     */
-+    private void maybeActivateTime() {
-+        maybeActivateTime(true);
-+    }
-+
-+    /**
-+     * Sets the next alarm for {@link #MODE_TIME}, {@link #MODE_MIXED_SUNSET} and
-+     *                         {@link #MODE_MIXED_SUNRISE}
-+     * @param setActive Whether to set activation state
-+     *                  When false only updates the alarm
-+     */
-+    private void maybeActivateTime(boolean setActive) {
-+        Calendar currentTime = Calendar.getInstance();
-+        Calendar since = Calendar.getInstance();
-+        Calendar till = Calendar.getInstance();
-+        String value = Settings.Secure.getStringForUser(mContext.getContentResolver(),
-+                Settings.Secure.SLEEP_MODE_AUTO_TIME, UserHandle.USER_CURRENT);
-+        if (value == null || value.equals("")) value = "22:00,07:00";
-+        String[] times = value.split(",", 0);
-+        String[] sinceValues = times[0].split(":", 0);
-+        String[] tillValues = times[1].split(":", 0);
-+        since.set(Calendar.HOUR_OF_DAY, Integer.parseInt(sinceValues[0]));
-+        since.set(Calendar.MINUTE, Integer.parseInt(sinceValues[1]));
-+        since.set(Calendar.SECOND, 0);
-+        till.set(Calendar.HOUR_OF_DAY, Integer.parseInt(tillValues[0]));
-+        till.set(Calendar.MINUTE, Integer.parseInt(tillValues[1]));
-+        till.set(Calendar.SECOND, 0);
-+
-+        // Handle mixed modes
-+        if (mMode >= MODE_MIXED_SUNSET) {
-+            if (mTwilightState == null) {
-+                Slog.e(TAG, "aborting maybeActivateTime(). mTwilightState is null");
-+                return;
-+            }
-+            if (mMode == MODE_MIXED_SUNSET) {
-+                since.setTimeInMillis(mTwilightState.sunsetTimeMillis());
-+            } else { // MODE_MIXED_SUNRISE
-+                till.setTimeInMillis(mTwilightState.sunriseTimeMillis());
-+                if (!mTwilightState.isNight()) till.add(Calendar.DATE, 1);
-+            }
-+        }
-+
-+        if (currentTime.before(since) && currentTime.before(till) && till.compareTo(since) < 0) {
-+            since.add(Calendar.DATE, -1);
-+        }
-+        // Roll to the next day if needed be
-+        if (since.after(till)) till.add(Calendar.DATE, 1);
-+        if (currentTime.after(since) && currentTime.compareTo(till) >= 0) {
-+            since.add(Calendar.DATE, 1);
-+            till.add(Calendar.DATE, 1);
-+        }
-+        // Abort if the user was dumb enough to set the same time
-+        if (since.compareTo(till) == 0) {
-+            Slog.e(TAG, "Aborting maybeActivateTime(). Time diff is 0");
-+            return;
-+        }
-+
-+        // Update the next alarm
-+        mIsNextActivate = currentTime.before(since);
-+        mAlarm.set(mIsNextActivate ? since : till);
-+
-+        // Activate or disable according to current time
-+        if (setActive) setAutoSleepModeActive(currentTime.compareTo(since) >= 0
-+                && currentTime.before(till));
-+    }
-+
-+    /**
-+     * Activates or deactivates Sleep Mode
-+     * @param active Whether to enable or disable Sleep Mode
-+     */
-+    private void setAutoSleepModeActive(boolean active) {
-+        if (mActive == active) return;
-+        mActive = active;
-+        Slog.v(TAG, "setAutoSleepModeActive: active=" + active);
-+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
-+                Settings.Secure.SLEEP_MODE_ENABLED, active ? 1 : 0, UserHandle.USER_CURRENT);
 +    }
 +}
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
