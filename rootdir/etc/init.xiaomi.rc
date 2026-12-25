@@ -53,8 +53,6 @@ on boot
     chmod 0664 /sys/class/touch/touch_dev/touch_dfs_test
     chown system system /sys/class/touch/touch_dev/touch_dfs_test
 
-    chmod 0666 /dev/input/event2
-
 service vendor.st_nfc_hal_service /vendor/bin/hw/android.hardware.nfc@1.2-service.st
     override
     class hal
