@@ -48,3 +48,7 @@ ro.mediaserver.64b.enable=true
 # Radio
 ro.telephony.sim_slots.count=2
 telephony.active_modems.max_count=2
+
+# Importadas do saroj-nokia/device_xiaomi_sapphire (lineage-24.0)
+persist.bluetooth.leaudio.allow.multiple.context=false
+persist.sys.gps.fence=true
