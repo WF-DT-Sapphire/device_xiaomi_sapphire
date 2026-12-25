@@ -83,3 +83,13 @@ on property:sys.boot_completed=1
 
 on property:ro.boot.hwname=*
     setprop ro.boot.product.hardware.sku ${ro.boot.hwname}
+
+service vendor.touch_game_mode /vendor/bin/touch_game_mode
+    class late_start
+    user system
+    group system
+    disabled
+    oneshot
+
+on property:vendor.touch.game_mode=*
+    start vendor.touch_game_mode

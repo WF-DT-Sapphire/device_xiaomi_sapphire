@@ -700,3 +700,8 @@ PRODUCT_PACKAGES += \
     firmware_wlanmdsp.mbn_symlink
 PRODUCT_PACKAGES += Titanium
 PRODUCT_PACKAGES += Gramophone
+
+# Touch
+PRODUCT_PACKAGES += \
+    TouchGrip \
+    touch_game_mode

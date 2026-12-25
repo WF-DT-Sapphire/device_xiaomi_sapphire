@@ -21,3 +21,6 @@ type sysfs_power_supply, fs_type, sysfs_type;
 
 type proc_net_local_unbindable_ports, fs_type, proc_type;
 
+
+# Touch edge (grip) rejection angle
+type proc_tp_grip_area, fs_type, proc_type;

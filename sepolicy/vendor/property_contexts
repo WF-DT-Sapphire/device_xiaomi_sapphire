@@ -28,3 +28,6 @@ ro.nfc.port    u:object_r:vendor_nfc_prop:s0 exact string
 
 
 ro.vendor.camera.res.fmq.size  u:object_r:vendor_camera_res_prop:s0
+
+# Touch game mode
+vendor.touch.game_mode    u:object_r:vendor_touch_game_prop:s0 exact string
