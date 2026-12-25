@@ -80,8 +80,6 @@ on boot
     chmod 0664 /sys/class/touch/touch_dev/touch_dfs_test
     chown system system /sys/class/touch/touch_dev/touch_dfs_test
 
-    chmod 0666 /dev/input/event2
-
 # NFC HAL, started only on sapphiren ("on boot" above).
 #
 # The interface lines of the HAL's own rc are left out on purpose: with them,
