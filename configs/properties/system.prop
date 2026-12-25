@@ -72,3 +72,25 @@ persist.vendor.data.mode=concurrent
 # SSR
 persist.vendor.ssr.restart_level=ALL_ENABLE
 
+
+# Importadas do saroj-nokia/device_xiaomi_sapphire (lineage-24.0)
+persist.audio.button_jack.profile=volume
+persist.audio.button_jack.switch=0
+ro.vendor.audio.notification.single=true
+persist.vendor.btstack.aac_frm_ctl.enabled=true
+ro.bluetooth.emb_wp_mode=false
+ro.bluetooth.wipower=false
+persist.debug.ftrace_events_disable=Yes
+persist.rmnet.data.enable=true
+persist.data.wda.enable=true
+persist.data.df.dl_mode=5
+persist.data.df.ul_mode=5
+persist.data.df.agg.dl_pkt=10
+persist.data.df.agg.dl_size=4096
+persist.data.df.mux_count=8
+persist.data.df.iwlan_mux=9
+persist.data.df.dev_name=rmnet_usb0
+config.disable_rtt=true
+media.aac_51_output_enabled=true
+persist.mm.enable.prefetch=true
+persist.timed.enable=true
