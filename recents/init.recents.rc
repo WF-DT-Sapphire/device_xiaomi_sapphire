@@ -1,0 +1,2 @@
+on property:sys.user.0.ce_available=true
+    mkdir /data/system_ce/0/recent_images 0700 system system

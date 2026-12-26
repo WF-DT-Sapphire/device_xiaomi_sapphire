@@ -727,3 +727,6 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     TouchGrip \
     touch_game_mode
+
+# Recents
+PRODUCT_PACKAGES += init.recents.rc

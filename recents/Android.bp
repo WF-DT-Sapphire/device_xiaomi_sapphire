@@ -1,0 +1,6 @@
+prebuilt_etc {
+    name: "init.recents.rc",
+    src: "init.recents.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
