@@ -115,3 +115,12 @@ ro.vendor.use_data_netmgrd=true
 persist.vendor.data.mode=concurrent
 #system props for time-services
 persist.timed.enable=true
+
+# Portado da lineage-23.2 (6305b03)
+debug.hwui.skia_tracing_enabled=false
+debug.hwui.skia_use_perfetto_track_events=false
+
+# Portado da lineage-23.2 (93b3642)
+debug.hwui.use_hint_manager=true
+debug.hwui.target_cpu_time_percent=30
+ro.hwui.render_ahead=2
