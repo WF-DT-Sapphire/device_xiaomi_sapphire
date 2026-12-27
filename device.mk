@@ -723,3 +723,6 @@ PRODUCT_PACKAGES += \
     PRODUCT_DEXPREOPT_SPEED_APPS += Settings SystemUI
 
 # Ethernet nao deve assumir usb0 (tethering)
+
+# Recents
+PRODUCT_PACKAGES += init.recents.rc
