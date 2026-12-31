@@ -23,6 +23,8 @@ LOSMG_PATCHES=(
     "packages/apps/Settings|settings/0017-sleep-mode-settings.patch|Sleep Mode (Settings)"
     "frameworks/base|frameworks/base/0017-sleep-mode.patch|Sleep Mode (framework)"
     "frameworks/base|frameworks/base/0018-environment-stubs-vanadium-customosapis.patch|Environment stubs (Vanadium/CustomOSApis)"
+    "frameworks/base|frameworks/base/0019-three-finger-screenshot.patch|captura com três dedos"
+    "packages/apps/Settings|settings/0019-three-finger-screenshot-settings.patch|captura com três dedos (Settings)"
 )
 
 error_exit() {

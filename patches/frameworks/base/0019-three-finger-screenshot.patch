@@ -1,0 +1,244 @@
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index 36e2193..6bee8b5 100644
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -5388,6 +5388,13 @@ public final class Settings {
+         @Readable
+         public static final String SCREEN_OFF_TIMEOUT = "screen_off_timeout";
+ 
++        /**
++         * Whether a three finger swipe down takes a screenshot.
++         * @hide
++         */
++        @Readable
++        public static final String THREE_FINGER_SCREENSHOT = "three_finger_screenshot";
++
+         /**
+          * The screen backlight brightness between 1 (minimum) and 255 (maximum).
+          *
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 69fefe3..7e5a53e 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -931,6 +931,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         }
+     };
+ 
++    private ThreeFingerGestureListener mThreeFingerGesture;
++
+     class SettingsObserver extends ContentObserver {
+         SettingsObserver(Handler handler) {
+             super(handler);
+@@ -942,6 +944,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             resolver.registerContentObserver(Settings.System.getUriFor(
+                     Settings.System.END_BUTTON_BEHAVIOR), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(Settings.System.getUriFor(
++                    Settings.System.THREE_FINGER_SCREENSHOT), false, this,
++                    UserHandle.USER_ALL);
+             resolver.registerContentObserver(Settings.Secure.getUriFor(
+                     Settings.Secure.INCALL_POWER_BUTTON_BEHAVIOR), false, this,
+                     UserHandle.USER_ALL);
+@@ -3536,6 +3541,22 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         if (updateRotation) {
+             updateRotation(true);
+         }
++
++        // Kept outside of mLock: registering the input monitor calls into InputManager.
++        final boolean threeFingerScreenshot = Settings.System.getIntForUser(resolver,
++                Settings.System.THREE_FINGER_SCREENSHOT, 0, UserHandle.USER_CURRENT) == 1;
++        if (mThreeFingerGesture == null && threeFingerScreenshot) {
++            mThreeFingerGesture = new ThreeFingerGestureListener(mContext, () -> mHandler.post(() -> {
++                if (isUserSetupComplete()) {
++                    takeScreenshot(TAKE_SCREENSHOT_FULLSCREEN, SCREENSHOT_KEY_OTHER);
++                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS,
++                            "Three Finger Screenshot");
++                }
++            }));
++        }
++        if (mThreeFingerGesture != null) {
++            mThreeFingerGesture.setEnabled(threeFingerScreenshot);
++        }
+     }
+ 
+     private void updateKidsModeSettings(boolean kidsModeEnabled) {
+diff --git a/services/core/java/com/android/server/policy/ThreeFingerGestureListener.java b/services/core/java/com/android/server/policy/ThreeFingerGestureListener.java
+new file mode 100644
+index 0000000..dedf298
+--- /dev/null
++++ b/services/core/java/com/android/server/policy/ThreeFingerGestureListener.java
+@@ -0,0 +1,174 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.server.policy;
++
++import android.content.Context;
++import android.hardware.input.InputManager;
++import android.os.Handler;
++import android.os.Process;
++import android.util.DisplayMetrics;
++import android.util.Slog;
++import android.view.Display;
++import android.view.InputDevice;
++import android.view.InputEvent;
++import android.view.InputEventReceiver;
++import android.view.InputMonitor;
++import android.view.MotionEvent;
++import android.view.ViewConfiguration;
++
++import com.android.server.ServiceThread;
++
++/** Detects a three finger swipe down on the default display. */
++class ThreeFingerGestureListener {
++    private static final String TAG = "ThreeFingerGesture";
++    private static final int FINGERS = 3;
++    // Keeps clear of the gesture navigation area.
++    private static final int BOTTOM_MARGIN_DP = 50;
++    // Fingers farther apart than this vertically are probably not a swipe.
++    private static final int MAX_SPREAD_DP = 150;
++    private static final int SWIPE_DISTANCE_DP = 100;
++    private static final long TIMEOUT_MS = 600;
++    // All fingers must land within this window, so that adding a finger mid-game is ignored.
++    private static final long LANDING_MS = 300;
++
++    private final Context mContext;
++    private final Handler mHandler;
++    private final Runnable mAction;
++    private final float mTouchSlop;
++    private final float[] mStartX = new float[FINGERS];
++    private final float[] mStartY = new float[FINGERS];
++    private final int[] mIds = new int[FINGERS];
++
++    private InputMonitor mMonitor;
++    private InputEventReceiver mReceiver;
++    private boolean mTracking;
++    private boolean mPilfered;
++    private long mStartTime;
++    private float mSwipeDistance;
++
++    ThreeFingerGestureListener(Context context, Runnable action) {
++        mContext = context;
++        final ServiceThread thread = new ServiceThread(TAG,
++                Process.THREAD_PRIORITY_DISPLAY, false /* allowIo */);
++        thread.start();
++        mHandler = new Handler(thread.getLooper());
++        mAction = action;
++        mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
++    }
++
++    void setEnabled(boolean enabled) {
++        mHandler.post(() -> {
++            if (enabled && mMonitor == null) {
++                try {
++                    mMonitor = mContext.getSystemService(InputManager.class)
++                            .monitorGestureInput(TAG, Display.DEFAULT_DISPLAY);
++                    mReceiver = new InputEventReceiver(
++                            mMonitor.getInputChannel(), mHandler.getLooper()) {
++                        @Override
++                        public void onInputEvent(InputEvent event) {
++                            try {
++                                if (event instanceof MotionEvent) {
++                                    onMotionEvent((MotionEvent) event);
++                                }
++                            } finally {
++                                finishInputEvent(event, false);
++                            }
++                        }
++                    };
++                } catch (RuntimeException e) {
++                    Slog.e(TAG, "Failed to create input monitor", e);
++                    if (mMonitor != null) {
++                        mMonitor.dispose();
++                        mMonitor = null;
++                    }
++                }
++            } else if (!enabled && mMonitor != null) {
++                mReceiver.dispose();
++                mMonitor.dispose();
++                mReceiver = null;
++                mMonitor = null;
++                mTracking = false;
++            }
++        });
++    }
++
++    private void onMotionEvent(MotionEvent event) {
++        switch (event.getActionMasked()) {
++            case MotionEvent.ACTION_POINTER_DOWN:
++                mTracking = event.getPointerCount() == FINGERS
++                        && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
++                        && event.getEventTime() - event.getDownTime() <= LANDING_MS
++                        && isValidStart(event);
++                if (mTracking) {
++                    mPilfered = false;
++                    mStartTime = event.getEventTime();
++                    // Read on each gesture: the display size setting can change.
++                    mSwipeDistance = SWIPE_DISTANCE_DP
++                            * mContext.getResources().getDisplayMetrics().density;
++                    for (int i = 0; i < FINGERS; i++) {
++                        mIds[i] = event.getPointerId(i);
++                        mStartX[i] = event.getX(i);
++                        mStartY[i] = event.getY(i);
++                    }
++                }
++                break;
++            case MotionEvent.ACTION_MOVE:
++                if (mTracking) {
++                    onMove(event);
++                }
++                break;
++            case MotionEvent.ACTION_POINTER_UP:
++            case MotionEvent.ACTION_UP:
++            case MotionEvent.ACTION_CANCEL:
++                mTracking = false;
++                break;
++        }
++    }
++
++    private boolean isValidStart(MotionEvent event) {
++        final DisplayMetrics metrics = mContext.getResources().getDisplayMetrics();
++        float minY = Float.MAX_VALUE;
++        float maxY = -Float.MAX_VALUE;
++        for (int i = 0; i < FINGERS; i++) {
++            minY = Math.min(minY, event.getY(i));
++            maxY = Math.max(maxY, event.getY(i));
++        }
++        return maxY <= metrics.heightPixels - BOTTOM_MARGIN_DP * metrics.density
++                && maxY - minY <= MAX_SPREAD_DP * metrics.density;
++    }
++
++    private void onMove(MotionEvent event) {
++        if (event.getEventTime() - mStartTime > TIMEOUT_MS) {
++            mTracking = false;
++            return;
++        }
++        float minDelta = Float.MAX_VALUE;
++        for (int i = 0; i < FINGERS; i++) {
++            final int index = event.findPointerIndex(mIds[i]);
++            if (index < 0) {
++                mTracking = false;
++                return;
++            }
++            final float dx = Math.abs(event.getX(index) - mStartX[i]);
++            final float dy = event.getY(index) - mStartY[i];
++            // Sideways movement belongs to another gesture.
++            if (dx > mTouchSlop && dx > Math.abs(dy)) {
++                mTracking = false;
++                return;
++            }
++            minDelta = Math.min(minDelta, dy);
++        }
++        // Steal the touch stream early so the app below does not scroll.
++        if (!mPilfered && minDelta > mTouchSlop) {
++            mMonitor.pilferPointers();
++            mPilfered = true;
++        }
++        if (minDelta > mSwipeDistance) {
++            mTracking = false;
++            mAction.run();
++        }
++    }
++}

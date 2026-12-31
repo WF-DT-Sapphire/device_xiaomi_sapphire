@@ -1,0 +1,43 @@
+diff --git a/res/values-pt-rBR/cm_strings.xml b/res/values-pt-rBR/cm_strings.xml
+index 99137d3..d4f1df8 100644
+--- a/res/values-pt-rBR/cm_strings.xml
++++ b/res/values-pt-rBR/cm_strings.xml
+@@ -102,4 +102,8 @@
+     <string name="battery_design_capacity_summary">%1$d mAh</string>
+     <string name="battery_maximum_capacity">Capacidade máxima</string>
+     <string name="battery_maximum_capacity_summary">%1$d mAh (%2$d%%)</string>
++
++    <!-- Three finger screenshot -->
++    <string name="three_finger_screenshot_title">Captura de tela com três dedos</string>
++    <string name="three_finger_screenshot_summary">Deslize para baixo com três dedos para capturar a tela</string>
+ </resources>
+diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
+index 38966af..cc63d9b 100644
+--- a/res/values/cm_strings.xml
++++ b/res/values/cm_strings.xml
+@@ -185,4 +185,8 @@
+     <string name="battery_maximum_capacity">Maximum capacity</string>
+     <string name="battery_maximum_capacity_summary">%1$d mAh (%2$d%%)</string>
+     <string name="battery_maximum_capacity_not_available" translatable="false">@string/battery_cycle_count_not_available</string>
++
++    <!-- Three finger screenshot -->
++    <string name="three_finger_screenshot_title">Three finger screenshot</string>
++    <string name="three_finger_screenshot_summary">Swipe down with three fingers to take a screenshot</string>
+ </resources>
+diff --git a/res/xml/gestures.xml b/res/xml/gestures.xml
+index bfb359a..6b959b2 100644
+--- a/res/xml/gestures.xml
++++ b/res/xml/gestures.xml
+@@ -81,6 +81,12 @@
+         android:fragment="com.android.settings.gestures.PowerMenuSettings"
+         settings:controller="com.android.settings.gestures.PowerMenuPreferenceController" />
+ 
++    <lineageos.preference.LineageSystemSettingSwitchPreference
++        android:key="three_finger_screenshot"
++        android:title="@string/three_finger_screenshot_title"
++        android:summary="@string/three_finger_screenshot_summary"
++        android:defaultValue="false" />
++
+     <com.android.settingslib.PrimarySwitchPreference
+         android:key="gesture_prevent_ringing_summary"
+         android:title="@string/gesture_prevent_ringing_screen_title"
