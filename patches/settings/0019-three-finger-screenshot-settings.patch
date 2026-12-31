@@ -32,7 +32,7 @@ index bfb359a..6b959b2 100644
          android:fragment="com.android.settings.gestures.PowerMenuSettings"
          settings:controller="com.android.settings.gestures.PowerMenuPreferenceController" />
  
-+    <lineageos.preference.LineageSystemSettingSwitchPreference
++    <lineageos.preference.SystemSettingSwitchPreference
 +        android:key="three_finger_screenshot"
 +        android:title="@string/three_finger_screenshot_title"
 +        android:summary="@string/three_finger_screenshot_summary"
