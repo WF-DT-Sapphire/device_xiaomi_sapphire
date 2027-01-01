@@ -1,0 +1,47 @@
+diff --git a/res/values-pt-rBR/cm_strings.xml b/res/values-pt-rBR/cm_strings.xml
+index d4f1df8..48b2042 100644
+--- a/res/values-pt-rBR/cm_strings.xml
++++ b/res/values-pt-rBR/cm_strings.xml
+@@ -15,6 +15,10 @@
+      limitations under the License.
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <!-- Quick Settings on secure keyguard -->
++    <string name="disable_qs_on_keyguard_title">Bloquear Ajustes rápidos</string>
++    <string name="disable_qs_on_keyguard_summary">Exigir desbloqueio para usar os Ajustes rápidos na tela de bloqueio</string>
++
+     <string name="keyboard_extras_title">Extras</string>
+     <string name="advanced_keyboard_settings_title">Configurações avançadas</string>
+     <string name="adb_enable_root">Depuração como superusuário</string>
+diff --git a/res/values/cm_strings.xml b/res/values/cm_strings.xml
+index cc63d9b..6cfb05f 100644
+--- a/res/values/cm_strings.xml
++++ b/res/values/cm_strings.xml
+@@ -15,6 +15,10 @@
+      limitations under the License.
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++    <!-- Quick Settings on secure keyguard -->
++    <string name="disable_qs_on_keyguard_title">Block Quick Settings when locked</string>
++    <string name="disable_qs_on_keyguard_summary">Require unlocking to use Quick Settings on a secure lock screen</string>
++
+     <!-- Private DNS -->
+     <string name="private_dns_mode_cloudflare" translatable="false">Cloudflare DNS</string>
+     <!-- Alternative: 1dot1dot1dot1.cloudflare-dns.com -->
+diff --git a/res/xml/security_lockscreen_settings.xml b/res/xml/security_lockscreen_settings.xml
+index 2df745e..32c3c97 100644
+--- a/res/xml/security_lockscreen_settings.xml
++++ b/res/xml/security_lockscreen_settings.xml
+@@ -82,6 +82,12 @@
+             android:summary="@string/lockscreen_trivial_controls_summary"
+             settings:controller="com.android.settings.display.ControlsTrivialPrivacyPreferenceController"/>
+ 
++        <lineageos.preference.SecureSettingSwitchPreference
++            android:key="disable_qs_on_secure_keyguard"
++            android:title="@string/disable_qs_on_keyguard_title"
++            android:summary="@string/disable_qs_on_keyguard_summary"
++            android:defaultValue="false" />
++
+         <!-- Shortcuts -->
+         <Preference
+             android:key="customizable_lock_screen_quick_affordances"

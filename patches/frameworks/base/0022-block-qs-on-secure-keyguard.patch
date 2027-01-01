@@ -1,0 +1,276 @@
+diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
+index 36e2193c..49d439bf 100644
+--- a/core/java/android/provider/Settings.java
++++ b/core/java/android/provider/Settings.java
+@@ -7633,6 +7633,12 @@ public final class Settings {
+             return getUriFor(CONTENT_URI, name);
+         }
+ 
++        /**
++         * Whether Quick Settings are blocked while a secure device is locked.
++         * @hide
++         */
++        public static final String DISABLE_QS_ON_SECURE_KEYGUARD = "disable_qs_on_secure_keyguard";
++
+         /**
+          * Convenience function for retrieving a single secure settings value
+          * as an integer.  Note that internally setting values are always
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java b/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java
+index 1ca3927a..a9a8f0a0 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSImpl.java
+@@ -68,6 +68,7 @@ import com.android.systemui.statusbar.disableflags.DisableFlagsLogger;
+ import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
+ import com.android.systemui.statusbar.phone.KeyguardBypassController;
+ import com.android.systemui.statusbar.policy.RemoteInputQuickSettingsDisabler;
++import com.android.systemui.statusbar.policy.SecureKeyguardQsDisabler;
+ import com.android.systemui.util.Utils;
+ 
+ import dalvik.annotation.optimization.NeverCompile;
+@@ -111,6 +112,7 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
+     private int[] mLocationTemp = new int[2];
+ 
+     private final RemoteInputQuickSettingsDisabler mRemoteInputQuickSettingsDisabler;
++    private final SecureKeyguardQsDisabler mSecureKeyguardQsDisabler;
+     private final MediaHost mQsMediaHost;
+     private final MediaHost mQqsMediaHost;
+     private final QSDisableFlagsLogger mQsDisableFlagsLogger;
+@@ -175,6 +177,7 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
+ 
+     @Inject
+     public QSImpl(RemoteInputQuickSettingsDisabler remoteInputQsDisabler,
++            SecureKeyguardQsDisabler secureKeyguardQsDisabler,
+             SysuiStatusBarStateController statusBarStateController, CommandQueue commandQueue,
+             @Named(QS_PANEL) MediaHost qsMediaHost,
+             @Named(QUICK_QS_PANEL) MediaHost qqsMediaHost,
+@@ -185,6 +188,7 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
+             FooterActionsViewModel.Factory footerActionsViewModelFactory,
+             LargeScreenShadeInterpolator largeScreenShadeInterpolator) {
+         mRemoteInputQuickSettingsDisabler = remoteInputQsDisabler;
++        mSecureKeyguardQsDisabler = secureKeyguardQsDisabler;
+         mQsMediaHost = qsMediaHost;
+         mQqsMediaHost = qqsMediaHost;
+         mQsDisableFlagsLogger = qsDisableFlagsLogger;
+@@ -449,6 +453,7 @@ public class QSImpl implements QS, CommandQueue.Callbacks, StatusBarStateControl
+         }
+         int state2BeforeAdjustment = state2;
+         state2 = mRemoteInputQuickSettingsDisabler.adjustDisableFlags(state2);
++        state2 = mSecureKeyguardQsDisabler.adjustDisableFlags(state2);
+ 
+         mQsDisableFlagsLogger.logDisableFlagChange(
+                 /* new= */ new DisableFlagsLogger.DisableState(state1, state2BeforeAdjustment),
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/LockscreenShadeTransitionController.kt b/packages/SystemUI/src/com/android/systemui/statusbar/LockscreenShadeTransitionController.kt
+index 864bb708..2adcccb6 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/LockscreenShadeTransitionController.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/LockscreenShadeTransitionController.kt
+@@ -42,6 +42,7 @@ import com.android.systemui.statusbar.notification.stack.NotificationStackScroll
+ import com.android.systemui.statusbar.phone.CentralSurfaces
+ import com.android.systemui.statusbar.phone.KeyguardBypassController
+ import com.android.systemui.statusbar.phone.LSShadeTransitionLogger
++import com.android.systemui.statusbar.policy.SecureKeyguardQsDisabler
+ import com.android.systemui.statusbar.policy.ConfigurationController
+ import com.android.systemui.statusbar.policy.SplitShadeStateController
+ import com.android.wm.shell.shared.animation.Interpolators
+@@ -83,6 +84,7 @@ constructor(
+     private val splitShadeStateController: SplitShadeStateController,
+     private val shadeLockscreenInteractorLazy: Lazy<ShadeLockscreenInteractor>,
+     naturalScrollingSettingObserver: NaturalScrollingSettingObserver,
++    private val secureKeyguardQsDisabler: SecureKeyguardQsDisabler,
+ ) : Dumpable {
+     private var pulseHeight: Float = 0f
+ 
+@@ -286,8 +288,10 @@ constructor(
+ 
+     /** @return true if the interaction is accepted, false if it should be cancelled */
+     internal fun canDragDown(): Boolean {
+-        return (statusBarStateController.state == StatusBarState.KEYGUARD ||
+-            nsslController.isInLockedDownShade()) && (isQsFullyCollapsed || useSplitShade)
++        // With Quick Settings blocked, swiping down would only open an empty shade
++        return !secureKeyguardQsDisabler.isBlocking &&
++            (statusBarStateController.state == StatusBarState.KEYGUARD ||
++                nsslController.isInLockedDownShade()) && (isQsFullyCollapsed || useSplitShade)
+     }
+ 
+     /** Called by the touch helper when when a gesture has completed all the way and released. */
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/disableflags/data/repository/DisableFlagsRepository.kt b/packages/SystemUI/src/com/android/systemui/statusbar/disableflags/data/repository/DisableFlagsRepository.kt
+index e91e9777..8831c758 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/disableflags/data/repository/DisableFlagsRepository.kt
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/disableflags/data/repository/DisableFlagsRepository.kt
+@@ -24,6 +24,7 @@ import com.android.systemui.statusbar.CommandQueue
+ import com.android.systemui.statusbar.disableflags.DisableFlagsLogger
+ import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
+ import com.android.systemui.statusbar.policy.RemoteInputQuickSettingsDisabler
++import com.android.systemui.statusbar.policy.SecureKeyguardQsDisabler
+ import javax.inject.Inject
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.channels.awaitClose
+@@ -47,6 +48,7 @@ constructor(
+     @DisplayId private val thisDisplayId: Int,
+     @Application scope: CoroutineScope,
+     remoteInputQuickSettingsDisabler: RemoteInputQuickSettingsDisabler,
++    secureKeyguardQsDisabler: SecureKeyguardQsDisabler,
+     @DisableFlagsRepositoryLog private val logBuffer: LogBuffer,
+     private val disableFlagsLogger: DisableFlagsLogger,
+ ) : DisableFlagsRepository {
+@@ -71,7 +73,9 @@ constructor(
+                                     // flow in a [DisableFlagsInteractor] or
+                                     // [QuickSettingsInteractor]-type class. However, that's out of
+                                     // scope for the CentralSurfaces removal project.
+-                                    remoteInputQuickSettingsDisabler.adjustDisableFlags(state2),
++                                    secureKeyguardQsDisabler.adjustDisableFlags(
++                                        remoteInputQuickSettingsDisabler.adjustDisableFlags(state2)
++                                    ),
+                                     animate,
+                                 )
+                             )
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesCommandQueueCallbacks.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesCommandQueueCallbacks.java
+index abc25b7a..e8faf6c7 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesCommandQueueCallbacks.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesCommandQueueCallbacks.java
+@@ -73,6 +73,7 @@ import com.android.systemui.statusbar.notification.stack.NotificationStackScroll
+ import com.android.systemui.statusbar.policy.DeviceProvisionedController;
+ import com.android.systemui.statusbar.policy.KeyguardStateController;
+ import com.android.systemui.statusbar.policy.RemoteInputQuickSettingsDisabler;
++import com.android.systemui.statusbar.policy.SecureKeyguardQsDisabler;
+ import com.android.systemui.wallet.controller.QuickAccessWalletController;
+ 
+ import dagger.Lazy;
+@@ -94,6 +95,7 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
+     private final Lazy<ShadeInteractor> mShadeInteractorLazy;
+     private final ShadeHeaderController mShadeHeaderController;
+     private final RemoteInputQuickSettingsDisabler mRemoteInputQuickSettingsDisabler;
++    private final SecureKeyguardQsDisabler mSecureKeyguardQsDisabler;
+     private final MetricsLogger mMetricsLogger;
+     private final KeyguardUpdateMonitor mKeyguardUpdateMonitor;
+     private final KeyguardStateController mKeyguardStateController;
+@@ -142,6 +144,7 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
+             Lazy<ShadeInteractor> shadeInteractorLazy,
+             ShadeHeaderController shadeHeaderController,
+             RemoteInputQuickSettingsDisabler remoteInputQuickSettingsDisabler,
++            SecureKeyguardQsDisabler secureKeyguardQsDisabler,
+             MetricsLogger metricsLogger,
+             KeyguardUpdateMonitor keyguardUpdateMonitor,
+             KeyguardStateController keyguardStateController,
+@@ -173,6 +176,7 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
+         mShadeInteractorLazy = shadeInteractorLazy;
+         mShadeHeaderController = shadeHeaderController;
+         mRemoteInputQuickSettingsDisabler = remoteInputQuickSettingsDisabler;
++        mSecureKeyguardQsDisabler = secureKeyguardQsDisabler;
+         mMetricsLogger = metricsLogger;
+         mKeyguardUpdateMonitor = keyguardUpdateMonitor;
+         mKeyguardStateController = keyguardStateController;
+@@ -289,6 +293,7 @@ public class CentralSurfacesCommandQueueCallbacks implements CommandQueue.Callba
+         mDisabled1 = state1;
+ 
+         state2 = mRemoteInputQuickSettingsDisabler.adjustDisableFlags(state2);
++        state2 = mSecureKeyguardQsDisabler.adjustDisableFlags(state2);
+         final int old2 = mDisabled2;
+         final int diff2 = state2 ^ old2;
+         mDisabled2 = state2;
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/SecureKeyguardQsDisabler.kt b/packages/SystemUI/src/com/android/systemui/statusbar/policy/SecureKeyguardQsDisabler.kt
+new file mode 100644
+index 00000000..89aa0e5d
+--- /dev/null
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/SecureKeyguardQsDisabler.kt
+@@ -0,0 +1,101 @@
++/*
++ * Copyright (C) 2027 The LineageOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.systemui.statusbar.policy
++
++import android.app.StatusBarManager
++import android.content.Context
++import android.database.ContentObserver
++import android.os.Handler
++import android.os.UserHandle
++import android.provider.Settings
++import com.android.systemui.dagger.SysUISingleton
++import com.android.systemui.dagger.qualifiers.Main
++import com.android.systemui.settings.UserTracker
++import com.android.systemui.shade.ShadeDisplayAware
++import com.android.systemui.statusbar.CommandQueue
++import dagger.Lazy
++import java.util.concurrent.Executor
++import javax.inject.Inject
++
++/** Sets [StatusBarManager.DISABLE2_QUICK_SETTINGS] while a secure device is locked. */
++@SysUISingleton
++class SecureKeyguardQsDisabler
++@Inject
++constructor(
++    @ShadeDisplayAware private val context: Context,
++    private val commandQueue: CommandQueue,
++    // Lazy to avoid a dependency cycle during SystemUI startup.
++    private val keyguardStateController: Lazy<KeyguardStateController>,
++    private val userTracker: UserTracker,
++    @Main handler: Handler,
++    @Main mainExecutor: Executor,
++) {
++    @Volatile private var enabled = readEnabled()
++
++    private val keyguardCallback =
++        object : KeyguardStateController.Callback {
++            override fun onKeyguardShowingChanged() = recomputeIfEnabled()
++
++            override fun onUnlockedChanged() = recomputeIfEnabled()
++        }
++
++    init {
++        val observer =
++            object : ContentObserver(handler) {
++                override fun onChange(selfChange: Boolean) = refresh()
++            }
++        context.contentResolver.registerContentObserver(
++            Settings.Secure.getUriFor(Settings.Secure.DISABLE_QS_ON_SECURE_KEYGUARD),
++            false,
++            observer,
++            UserHandle.USER_ALL,
++        )
++        userTracker.addCallback(
++            object : UserTracker.Callback {
++                override fun onUserChanged(newUser: Int, userContext: Context) = refresh()
++            },
++            mainExecutor,
++        )
++        // Posted so that the keyguard controller is not created while we are being constructed.
++        handler.post {
++            keyguardStateController.get().addCallback(keyguardCallback)
++            recomputeIfEnabled()
++        }
++    }
++
++    /** Whether Quick Settings are being blocked right now. */
++    val isBlocking: Boolean
++        get() = enabled && !keyguardStateController.get().isUnlocked
++
++    fun adjustDisableFlags(state2: Int): Int =
++        if (isBlocking) {
++            state2 or StatusBarManager.DISABLE2_QUICK_SETTINGS
++        } else {
++            state2
++        }
++
++    private fun readEnabled(): Boolean =
++        Settings.Secure.getIntForUser(
++            context.contentResolver,
++            Settings.Secure.DISABLE_QS_ON_SECURE_KEYGUARD,
++            0,
++            userTracker.userId,
++        ) == 1
++
++    private fun refresh() {
++        enabled = readEnabled()
++        // Recompute even when turned off, to bring Quick Settings back.
++        recompute()
++    }
++
++    private fun recomputeIfEnabled() {
++        if (enabled) {
++            recompute()
++        }
++    }
++
++    private fun recompute() = commandQueue.recomputeDisableFlags(context.displayId, true)
++}

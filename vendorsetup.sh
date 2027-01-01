@@ -29,6 +29,8 @@ LOSMG_PATCHES=(
     "packages/apps/Launcher3|launcher3/0020-black-themed-icons.patch|ícones temáticos com fundo preto (Launcher3)"
     "packages/apps/ThemePicker|themepicker/0020-black-themed-icons.patch|ícones temáticos com fundo preto (ThemePicker)"
     "packages/apps/WallpaperPicker2|wallpaperpicker/0021-dialog-button.patch|botão do diálogo de atalhos"
+    "frameworks/base|frameworks/base/0022-block-qs-on-secure-keyguard.patch|bloquear Ajustes rápidos na tela de bloqueio"
+    "packages/apps/Settings|settings/0022-block-qs-on-secure-keyguard-settings.patch|bloquear Ajustes rápidos na tela de bloqueio (Settings)"
 )
 
 error_exit() {
