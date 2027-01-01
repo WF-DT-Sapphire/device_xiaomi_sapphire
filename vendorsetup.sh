@@ -25,6 +25,10 @@ LOSMG_PATCHES=(
     "frameworks/base|frameworks/base/0018-environment-stubs-vanadium-customosapis.patch|Environment stubs (Vanadium/CustomOSApis)"
     "frameworks/base|frameworks/base/0019-three-finger-screenshot.patch|captura com três dedos"
     "packages/apps/Settings|settings/0019-three-finger-screenshot-settings.patch|captura com três dedos (Settings)"
+    "frameworks/libs/systemui|systemui_libs/0020-black-themed-icons.patch|ícones temáticos com fundo preto (iconloader)"
+    "packages/apps/Launcher3|launcher3/0020-black-themed-icons.patch|ícones temáticos com fundo preto (Launcher3)"
+    "packages/apps/ThemePicker|themepicker/0020-black-themed-icons.patch|ícones temáticos com fundo preto (ThemePicker)"
+    "packages/apps/WallpaperPicker2|wallpaperpicker/0021-dialog-button.patch|botão do diálogo de atalhos"
 )
 
 error_exit() {

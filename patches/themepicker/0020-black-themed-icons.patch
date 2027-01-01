@@ -1,0 +1,277 @@
+diff --git a/res/layout/floating_sheet_app_icon.xml b/res/layout/floating_sheet_app_icon.xml
+index ae7c361..71dd50a 100644
+--- a/res/layout/floating_sheet_app_icon.xml
++++ b/res/layout/floating_sheet_app_icon.xml
+@@ -130,6 +130,41 @@
+                     app:layout_constraintEnd_toEndOf="parent"
+                     android:theme="@style/Theme.Material3.DynamicColors.DayNight" />
+             </androidx.constraintlayout.widget.ConstraintLayout>
++
++            <androidx.constraintlayout.widget.ConstraintLayout
++                android:id="@+id/black_icon_bg_entry"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:paddingBottom="@dimen/floating_sheet_content_vertical_padding"
++                android:visibility="gone">
++
++                <TextView
++                    style="@style/CustomizationOptionEntryTitleTextStyle"
++                    android:id="@+id/black_icon_bg_title"
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:text="@string/black_icon_bg_title"
++                    android:layout_marginStart="@dimen/floating_sheet_content_horizontal_padding"
++                    android:layout_marginEnd="@dimen/floating_sheet_clock_style_clock_size_text_margin_end"
++                    android:importantForAccessibility="no"
++                    app:layout_constraintStart_toStartOf="parent"
++                    app:layout_constraintEnd_toStartOf="@+id/black_icon_bg_toggle"
++                    app:layout_constraintTop_toTopOf="parent"
++                    app:layout_constraintBottom_toBottomOf="parent" />
++
++                <com.google.android.material.materialswitch.MaterialSwitch
++                    style="@style/SettingslibSwitchStyle.Expressive"
++                    android:id="@+id/black_icon_bg_toggle"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginEnd="@dimen/floating_sheet_content_horizontal_padding"
++                    android:contentDescription="@string/black_icon_bg_title"
++                    android:clickable="true"
++                    app:layout_constraintTop_toTopOf="parent"
++                    app:layout_constraintBottom_toBottomOf="parent"
++                    app:layout_constraintEnd_toEndOf="parent"
++                    android:theme="@style/Theme.Material3.DynamicColors.DayNight" />
++            </androidx.constraintlayout.widget.ConstraintLayout>
+         </LinearLayout>
+     </FrameLayout>
+ 
+diff --git a/res/values-pt/strings.xml b/res/values-pt/strings.xml
+index ac54f34..c977af9 100644
+--- a/res/values-pt/strings.xml
++++ b/res/values-pt/strings.xml
+@@ -174,4 +174,5 @@
+     <string name="custom_clocks_label" msgid="8168419717593569347">"Mostradores personalizados"</string>
+     <string name="clock_face_width" msgid="5818129719338363570">"Largura do mostrador do relógio"</string>
+     <string name="slider_state_description_template" msgid="1028160527998877233">"%1$d, intervalo de %2$d a %3$d"</string>
++    <string name="black_icon_bg_title">Fundo preto</string>
+ </resources>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 7a909eb..3c90939 100755
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -668,4 +668,5 @@
+     Example: "value 3, range from 1 to 7". [CHAR LIMIT=none]
+     -->
+     <string name="slider_state_description_template">%1$d, range from %2$d to %3$d</string>
++    <string name="black_icon_bg_title">Black background</string>
+ </resources>
+diff --git a/src/com/android/wallpaper/customization/ui/binder/AppIconFloatingSheetBinder.kt b/src/com/android/wallpaper/customization/ui/binder/AppIconFloatingSheetBinder.kt
+index 678a6e0..fb3ae6c 100644
+--- a/src/com/android/wallpaper/customization/ui/binder/AppIconFloatingSheetBinder.kt
++++ b/src/com/android/wallpaper/customization/ui/binder/AppIconFloatingSheetBinder.kt
+@@ -139,6 +139,9 @@ object AppIconFloatingSheetBinder {
+         val themedIconsSwitch = view.requireViewById<MaterialSwitch>(R.id.themed_icon_toggle)
+         val themedIconEntry = view.requireViewById<ViewGroup>(R.id.themed_icon_toggle_entry)
+         val themedIconTitle = view.requireViewById<TextView>(R.id.themed_icon_toggle_title)
++        val blackBgSwitch = view.requireViewById<MaterialSwitch>(R.id.black_icon_bg_toggle)
++        val blackBgEntry = view.requireViewById<ViewGroup>(R.id.black_icon_bg_entry)
++        val blackBgTitle = view.requireViewById<TextView>(R.id.black_icon_bg_title)
+ 
+         data class FloatingSheetHeightsViewModel(
+             val styleContentHeight: Int? = null,
+@@ -309,6 +312,56 @@ object AppIconFloatingSheetBinder {
+                         }
+                     }
+ 
++                    launch {
++                        combine(
++                                viewModel.isThemedIconAvailable,
++                                viewModel.previewingIsThemeIconEnabled,
++                            ) { available, enabled ->
++                                available to enabled
++                            }
++                            .collect { (available, enabled) ->
++                                // Invisible keeps the space, so the sheet height does not change
++                                blackBgEntry.visibility =
++                                    when {
++                                        !available -> View.GONE
++                                        enabled -> View.VISIBLE
++                                        else -> View.INVISIBLE
++                                    }
++                            }
++                    }
++
++                    launch {
++                        var switchBinding: SwitchColorBinder.Binding? = null
++                        val titleBinding =
++                            bindTitleColor(
++                                blackBgTitle,
++                                colorUpdateViewModel,
++                                isFloatingSheetActive,
++                                lifecycleOwner,
++                            )
++                        try {
++                            viewModel.previewingIsBlackIconBg.collect { checked ->
++                                blackBgSwitch.setOnCheckedChangeListener(null)
++                                blackBgSwitch.isChecked = checked
++                                switchBinding?.destroy()
++                                switchBinding =
++                                    SwitchColorBinder.bind(
++                                        switch = blackBgSwitch,
++                                        isChecked = checked,
++                                        colorUpdateViewModel = colorUpdateViewModel,
++                                        shouldAnimateColor = isFloatingSheetActive,
++                                        lifecycleOwner = lifecycleOwner,
++                                    )
++                                blackBgSwitch.setOnCheckedChangeListener { _, isChecked ->
++                                    viewModel.setBlackIconBg(isChecked)
++                                }
++                            }
++                        } finally {
++                            titleBinding.destroy()
++                            switchBinding?.destroy()
++                        }
++                    }
++
+                     launch {
+                         viewModel.toggleThemedIcon.collect {
+                             themedIconsSwitch.setOnCheckedChangeListener { _, _ ->
+diff --git a/src/com/android/wallpaper/customization/ui/viewmodel/AppIconPickerViewModel.kt b/src/com/android/wallpaper/customization/ui/viewmodel/AppIconPickerViewModel.kt
+index 4443ad3..21763d1 100644
+--- a/src/com/android/wallpaper/customization/ui/viewmodel/AppIconPickerViewModel.kt
++++ b/src/com/android/wallpaper/customization/ui/viewmodel/AppIconPickerViewModel.kt
+@@ -17,6 +17,7 @@
+ package com.android.wallpaper.customization.ui.viewmodel
+ 
+ import android.content.Context
++import android.provider.Settings
+ import android.stats.style.StyleEnums.APP_ICON_STYLE_UNSPECIFIED
+ import android.util.Log
+ import com.android.customization.model.grid.ShapeOptionModel
+@@ -120,6 +121,29 @@ constructor(
+             }
+         }
+ 
++    //// Black background for themed icons
++    private val currentIsBlackIconBg =
++        MutableStateFlow(
++            Settings.Secure.getInt(applicationContext.contentResolver, BLACK_BG_SETTING, 0) == 1
++        )
++    private val overridingIsBlackIconBg = MutableStateFlow<Boolean?>(null)
++    val previewingIsBlackIconBg =
++        combine(overridingIsBlackIconBg, currentIsBlackIconBg) { overriding, current ->
++            overriding ?: current
++        }
++    // Null when there is nothing to apply
++    private val pendingBlackIconBg =
++        combine(previewingIsBlackIconBg, currentIsBlackIconBg, previewingIsThemeIconEnabled) {
++            previewing,
++            current,
++            isThemed ->
++            previewing.takeIf { isThemed && it != current }
++        }
++
++    fun setBlackIconBg(enabled: Boolean) {
++        overridingIsBlackIconBg.value = enabled
++    }
++
+     //// Style
+     val selectedIconStyle = interactor.selectedIconStyle
+     private val overridingIconStyle: MutableStateFlow<IconStyle?> = MutableStateFlow(null)
+@@ -302,18 +326,28 @@ constructor(
+             selectedShape,
+             overridingIsThemedIconEnabled,
+             isThemedIconEnabled,
++            pendingBlackIconBg,
+         ) {
+             overridingShapeKey,
+             selectedShape,
+             overridingIsThemedIconEnabled,
+-            currentIsThemedIconEnabled ->
++            currentIsThemedIconEnabled,
++            blackIconBg ->
+             val shapeNeedsUpdate =
+                 overridingShapeKey != null && overridingShapeKey != selectedShape.key.value
+             val themedIconNeedsUpdate =
+                 overridingIsThemedIconEnabled != null &&
+                     overridingIsThemedIconEnabled != currentIsThemedIconEnabled
+-            if (shapeNeedsUpdate || themedIconNeedsUpdate) {
++            if (shapeNeedsUpdate || themedIconNeedsUpdate || blackIconBg != null) {
+                 {
++                    blackIconBg?.let {
++                        Settings.Secure.putInt(
++                            applicationContext.contentResolver,
++                            BLACK_BG_SETTING,
++                            if (it) 1 else 0,
++                        )
++                        currentIsBlackIconBg.value = it
++                    }
+                     if (shapeNeedsUpdate) {
+                         overridingShapeKey?.let {
+                             interactor.applyShape(it)
+@@ -398,6 +432,7 @@ constructor(
+     fun resetPreview() {
+         overridingShapeKey.value = null
+         overridingIsThemedIconEnabled.value = null
++        overridingIsBlackIconBg.value = null
+     }
+ 
+     fun resetPreview2() {
+@@ -477,6 +512,7 @@ constructor(
+ 
+     companion object {
+         const val TAG = "AppIconPickerViewModel"
++        private const val BLACK_BG_SETTING = "themed_icons_black_bg"
+         val ICON_UPDATE_TIMEOUT = 1000.milliseconds
+     }
+ }
+diff --git a/src/com/android/wallpaper/customization/ui/viewmodel/ThemePickerCustomizationOptionsViewModel.kt b/src/com/android/wallpaper/customization/ui/viewmodel/ThemePickerCustomizationOptionsViewModel.kt
+index d101490..cd196a3 100644
+--- a/src/com/android/wallpaper/customization/ui/viewmodel/ThemePickerCustomizationOptionsViewModel.kt
++++ b/src/com/android/wallpaper/customization/ui/viewmodel/ThemePickerCustomizationOptionsViewModel.kt
+@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.SharingStarted
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.flow.flatMapLatest
+ import kotlinx.coroutines.flow.flow
+ import kotlinx.coroutines.flow.map
+@@ -261,6 +262,7 @@ constructor(
+                             onApplyJob =
+                                 viewModelScope.launch {
+                                     isApplyInProgress.value = true
++                                    applyButtonState.first { it == APPLY_BUTTON_IN_PROGRESS }
+                                     onApply()
+                                     onComplete()
+                                     isApplyInProgress.value = false
+diff --git a/src/com/android/wallpaper/picker/common/preview/ui/binder/ThemePickerWorkspaceCallbackBinder.kt b/src/com/android/wallpaper/picker/common/preview/ui/binder/ThemePickerWorkspaceCallbackBinder.kt
+index 2b9bb94..c0325e2 100644
+--- a/src/com/android/wallpaper/picker/common/preview/ui/binder/ThemePickerWorkspaceCallbackBinder.kt
++++ b/src/com/android/wallpaper/picker/common/preview/ui/binder/ThemePickerWorkspaceCallbackBinder.kt
+@@ -238,6 +238,17 @@ constructor(
+                                     }
+                                 }
+                             } else {
++                                launch {
++                                    viewModel.appIconPickerViewModel.previewingIsBlackIconBg
++                                        .collect {
++                                            safeSendMessage(
++                                                workspaceCallback,
++                                                MESSAGE_ID_UPDATE_BLACK_ICON_BG,
++                                                Bundle().apply { putBoolean(KEY_BOOLEAN_VALUE, it) },
++                                            )
++                                        }
++                                }
++
+                                 launch {
+                                     viewModel.appIconPickerViewModel.previewingIsThemeIconEnabled
+                                         .collect {
+@@ -279,6 +290,8 @@ constructor(
+         const val KEY_BOOLEAN_VALUE: String = "boolean_value"
+ 
+         const val MESSAGE_ID_UPDATE_COMMAND = 512
++        // Must match PreviewLifecycleObserver in Launcher3
++        const val MESSAGE_ID_UPDATE_BLACK_ICON_BG = 3111
+         const val KEY_UPDATE_METHOD = "update_method"
+ 
+         fun safeSendMessage(workspaceCallback: Message, what: Int, data: Bundle) {

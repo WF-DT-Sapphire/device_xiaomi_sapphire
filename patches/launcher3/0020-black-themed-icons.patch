@@ -1,0 +1,129 @@
+diff --git a/src/com/android/launcher3/Launcher.java b/src/com/android/launcher3/Launcher.java
+index 66b4d70..a636ce5 100644
+--- a/src/com/android/launcher3/Launcher.java
++++ b/src/com/android/launcher3/Launcher.java
+@@ -1012,6 +1012,9 @@ public class Launcher extends StatefulActivity<LauncherState>
+     protected void onStart() {
+         TraceHelper.INSTANCE.beginSection(ON_START_EVT);
+         super.onStart();
++        if (getApplicationContext() instanceof LauncherApplication app) {
++            app.restartIfIconBackgroundChanged();
++        }
+         if (!mDeferOverlayCallbacks) {
+             mOverlayManager.onActivityStarted();
+         }
+diff --git a/src/com/android/launcher3/LauncherApplication.java b/src/com/android/launcher3/LauncherApplication.java
+index f130120..b0cc280 100644
+--- a/src/com/android/launcher3/LauncherApplication.java
++++ b/src/com/android/launcher3/LauncherApplication.java
+@@ -16,6 +16,8 @@
+ package com.android.launcher3;
+ 
+ import android.app.Application;
++import android.os.Process;
++import android.provider.Settings;
+ 
+ import com.android.launcher3.dagger.DaggerLauncherAppComponent;
+ import com.android.launcher3.dagger.LauncherAppComponent;
+@@ -28,13 +30,28 @@ import com.android.launcher3.util.TraceHelper;
+  */
+ public class LauncherApplication extends Application {
+ 
++    private static final String BLACK_BG_SETTING = "themed_icons_black_bg";
++
+     private volatile LauncherBaseAppComponent mAppComponent;
++    private int mIconBlackBg;
+     @Override
+     public void onCreate() {
+         super.onCreate();
++        mIconBlackBg = readIconBlackBg();
+         LauncherComponentProvider.get(this).getMainProcessInitializer().init(this);
+     }
+ 
++    private int readIconBlackBg() {
++        return Settings.Secure.getInt(getContentResolver(), BLACK_BG_SETTING, 0);
++    }
++
++    /** Restarts the launcher if the icon background changed, so that icons are redrawn. */
++    public void restartIfIconBackgroundChanged() {
++        if (readIconBlackBg() != mIconBlackBg) {
++            Process.killProcess(Process.myPid());
++        }
++    }
++
+     public LauncherAppComponent getAppComponent() {
+         if (mAppComponent == null) {
+             synchronized (this) {
+diff --git a/src/com/android/launcher3/preview/PreviewContext.kt b/src/com/android/launcher3/preview/PreviewContext.kt
+index 582c34e..d13ec59 100644
+--- a/src/com/android/launcher3/preview/PreviewContext.kt
++++ b/src/com/android/launcher3/preview/PreviewContext.kt
+@@ -40,6 +40,7 @@ import com.android.launcher3.dagger.SettingsModule
+ import com.android.launcher3.dagger.StaticObjectModule
+ import com.android.launcher3.dagger.SystemDragModule
+ import com.android.launcher3.dagger.WindowManagerProxyModule
++import com.android.launcher3.icons.mono.IconBackgroundOverride
+ import com.android.launcher3.model.ModelInitializer
+ import com.android.launcher3.model.data.LoaderParams
+ import com.android.launcher3.provider.LauncherDbUtils.selectionForWorkspaceScreen
+@@ -73,7 +74,10 @@ constructor(
+     widgetHostId: Int = LauncherWidgetHolder.APPWIDGET_HOST_ID,
+     layoutXml: String? = null,
+     workspacePageId: Int = WorkspaceLayoutManager.FIRST_SCREEN_ID,
+-) : SandboxContext(base) {
++) : SandboxContext(base), IconBackgroundOverride {
++    /** Value being previewed, or null to follow the current setting */
++    @Volatile override var blackIconBg: Boolean? = null
++
+     private val mPrefName: String
+ 
+     private val mDbDir: File?
+diff --git a/src/com/android/launcher3/preview/PreviewLifecycleObserver.kt b/src/com/android/launcher3/preview/PreviewLifecycleObserver.kt
+index 9827c47..892fde1 100644
+--- a/src/com/android/launcher3/preview/PreviewLifecycleObserver.kt
++++ b/src/com/android/launcher3/preview/PreviewLifecycleObserver.kt
+@@ -74,6 +74,9 @@ class PreviewLifecycleObserver(
+ 
+             MESSAGE_ID_UPDATE_ICON_THEMED -> executeUpdate(ICON_THEMED, message.data)
+ 
++            MESSAGE_ID_UPDATE_BLACK_ICON_BG ->
++                renderer.previewBlackIconBg(message.data.getBoolean("boolean_value"))
++
+             MESSAGE_ID_UPDATE_COMMAND ->
+                 executeUpdate(message.data.getString(KEY_UPDATE_METHOD) ?: "", message.data)
+ 
+@@ -113,5 +116,6 @@ class PreviewLifecycleObserver(
+          * should be keyed using [KEY_UPDATE_METHOD] along with any additional parameters
+          */
+         private const val MESSAGE_ID_UPDATE_COMMAND = 512
++        private const val MESSAGE_ID_UPDATE_BLACK_ICON_BG = 3111
+     }
+ }
+diff --git a/src/com/android/launcher3/preview/PreviewSurfaceRenderer.java b/src/com/android/launcher3/preview/PreviewSurfaceRenderer.java
+index 20ee943..f96ce12 100644
+--- a/src/com/android/launcher3/preview/PreviewSurfaceRenderer.java
++++ b/src/com/android/launcher3/preview/PreviewSurfaceRenderer.java
+@@ -50,6 +50,7 @@ import android.widget.FrameLayout.LayoutParams;
+ import androidx.annotation.Nullable;
+ import androidx.annotation.UiThread;
+ 
++import com.android.launcher3.icons.mono.ThemedIconDelegate;
+ import com.android.launcher3.InvariantDeviceProfile;
+ import com.android.launcher3.LauncherPrefs;
+ import com.android.launcher3.dagger.LauncherComponentProvider;
+@@ -254,6 +255,15 @@ public class PreviewSurfaceRenderer {
+         MAIN_EXECUTOR.execute(this::recreatePreviewRenderer);
+     }
+ 
++    /** Redraws the preview with or without the black background of themed icons. */
++    public void previewBlackIconBg(boolean enabled) {
++        MAIN_EXECUTOR.execute(() -> {
++            boolean changed = ThemedIconDelegate.isBlackBg(mPreviewContext) != enabled;
++            mPreviewContext.setBlackIconBg(enabled);
++            if (changed) recreatePreviewRenderer();
++        });
++    }
++
+     /**
+      * Returns the [GridCustomizationsProxy] tried to this preview instance
+      */
